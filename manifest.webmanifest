@@ -1,0 +1,32 @@
+{
+  "name": "Table of Elements Synthesis",
+  "short_name": "Elements",
+  "description": "Interactive 3D Periodic Globe, Periodic Tree, 2D Quantum Wave Functions, and Compound Synthesis Lab for all 118 elements.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F5F0",
+  "theme_color": "#0D7A72",
+  "categories": ["education", "science", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

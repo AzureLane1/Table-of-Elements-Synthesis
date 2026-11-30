@@ -1,24 +1,25 @@
 // Interactive 3D Rotatable Periodic Table Globe (Canvas 3D Spherical Projection)
+// Supports mouse drag, touch drag, two-finger pinch-to-zoom, and momentum inertia.
 import { ELEMENT_BY_NUMBER } from '../data/elements.js';
 
 const DEG = Math.PI / 180;
 
-// Exact 118-element periodic band mapping wrapping around the sphere
-// Periods 4–7 align vertically in exact periodic groups (18 columns = 360°),
-// with Lanthanides and Actinides encircling the southern bands.
+// Non-overlapping 118-element periodic band mapping wrapping cleanly around the sphere.
+// Every band's tile width is strictly clamped to its spherical chord spacing so tiles
+// never collide — including H & He near the north pole and Actinides near the south pole.
 function buildGlobeNodes() {
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
   const bands = [
-    { lat: 73, dLat: 13.5, nums: [1, 2], lonSpan: 110, lonOffset: -55 },
-    { lat: 57, dLat: 13.5, nums: range(3, 10), lonSpan: 360, lonOffset: 0 },
-    { lat: 42, dLat: 13.5, nums: range(11, 18), lonSpan: 360, lonOffset: 0 },
-    { lat: 26, dLat: 14.2, nums: range(19, 36), lonSpan: 360, lonOffset: 0 },
-    { lat: 10, dLat: 14.2, nums: range(37, 54), lonSpan: 360, lonOffset: 0 },
-    { lat: -6, dLat: 14.2, nums: [55, 56, 57, ...range(72, 86)], lonSpan: 360, lonOffset: 0 },
-    { lat: -22, dLat: 14.2, nums: [87, 88, 89, ...range(104, 118)], lonSpan: 360, lonOffset: 0 },
-    { lat: -39, dLat: 14.2, nums: range(58, 71), lonSpan: 360, lonOffset: 12 },
-    { lat: -56, dLat: 14.0, nums: range(90, 103), lonSpan: 360, lonOffset: 12 }
+    { lat: 73, dLat: 15.0, nums: [1, 2], lonSpan: 170, lonOffset: -85 },
+    { lat: 57, dLat: 14.5, nums: range(3, 10), lonSpan: 360, lonOffset: 0 },
+    { lat: 41.5, dLat: 14.5, nums: range(11, 18), lonSpan: 360, lonOffset: 0 },
+    { lat: 25.5, dLat: 14.8, nums: range(19, 36), lonSpan: 360, lonOffset: 0 },
+    { lat: 9.5, dLat: 14.8, nums: range(37, 54), lonSpan: 360, lonOffset: 0 },
+    { lat: -6.5, dLat: 14.8, nums: [55, 56, 57, ...range(72, 86)], lonSpan: 360, lonOffset: 0 },
+    { lat: -22.5, dLat: 14.8, nums: [87, 88, 89, ...range(104, 118)], lonSpan: 360, lonOffset: 0 },
+    { lat: -39.5, dLat: 15.0, nums: range(58, 71), lonSpan: 360, lonOffset: 12 },
+    { lat: -56.5, dLat: 15.0, nums: range(90, 103), lonSpan: 360, lonOffset: 12 }
   ];
 
   const nodes = [];
@@ -28,8 +29,11 @@ function buildGlobeNodes() {
     const sinPhi = Math.sin(phi);
     const count = band.nums.length;
     const stepDeg = band.lonSpan / count;
-    const arcW = Math.min(0.42, (stepDeg * DEG * cosPhi) * 0.90);
-    const arcH = (band.dLat * DEG) * 0.88;
+
+    // Exact 3D Euclidean chord distance between adjacent centers on this latitude circle
+    const chord = 2 * cosPhi * Math.sin((stepDeg * 0.5) * DEG);
+    const safeW = Math.min(0.30, chord * 0.80);
+    const safeH = Math.min(0.215, (band.dLat * DEG) * 0.78);
 
     band.nums.forEach((num, idx) => {
       const el = ELEMENT_BY_NUMBER[num];
@@ -61,8 +65,8 @@ function buildGlobeNodes() {
         n: [nx, ny, nz],
         u: [ux, uy, uz],
         v: [vx, vy, vz],
-        w: Math.max(0.24, Math.min(0.36, arcW)),
-        h: Math.max(0.20, Math.min(0.26, arcH))
+        w: safeW,
+        h: safeH
       });
     });
   }
@@ -96,18 +100,22 @@ export class GlobeView {
     this.callbacks = callbacks; // { onSelect, isFilteredIn, getSynthesisCount, isDark }
     this.nodes = buildGlobeNodes();
 
-    // Start angled nicely around transition/post-transition/nonmetal front face
+    // Start angled gracefully across classic front-face elements
     this.yaw = -0.35;
-    this.pitch = 0.14;
+    this.pitch = 0.16;
     this.velYaw = 0;
     this.velPitch = 0;
     this.targetYaw = null;
     this.targetPitch = null;
     this.zoom = 1.0;
+    this.targetZoom = null;
     this.autoRotate = true;
     this.isDragging = false;
     this.dragMoved = false;
     this.lastPointer = null;
+    this.activePointers = new Map();
+    this.pinchStartDist = 0;
+    this.pinchStartZoom = 1.0;
     this.hoveredNode = null;
     this.visible = false;
     this.rafId = null;
@@ -123,13 +131,23 @@ export class GlobeView {
         <canvas id="globe-canvas" class="globe-canvas" aria-label="Interactive 3D Periodic Table Globe"></canvas>
         <div class="globe-controls" role="toolbar" aria-label="Globe controls">
           <button type="button" class="globe-ctrl-btn active" id="globe-spin-btn" title="Toggle auto-rotation">
-            <span class="ctrl-icon">⟳</span> Auto-Spin
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span class="gc-label">Spin</span>
           </button>
-          <button type="button" class="globe-ctrl-btn" id="globe-zoom-in" title="Zoom in">＋</button>
-          <button type="button" class="globe-ctrl-btn" id="globe-zoom-out" title="Zoom out">－</button>
-          <button type="button" class="globe-ctrl-btn" id="globe-reset-btn" title="Reset globe view">Reset</button>
+          <span class="gc-divider" aria-hidden="true"></span>
+          <button type="button" class="globe-ctrl-btn gc-icon-only" id="globe-zoom-in" title="Zoom in" aria-label="Zoom in">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button type="button" class="globe-ctrl-btn gc-icon-only" id="globe-zoom-out" title="Zoom out" aria-label="Zoom out">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span class="gc-divider" aria-hidden="true"></span>
+          <button type="button" class="globe-ctrl-btn" id="globe-reset-btn" title="Reset globe view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>
+            <span class="gc-label">Reset</span>
+          </button>
         </div>
-        <div class="globe-hint" id="globe-hint">Drag to rotate 360° · Scroll to zoom · Click any element</div>
+        <div class="globe-hint" id="globe-hint">Drag to rotate · Pinch or scroll to zoom · Tap any element</div>
         <div class="globe-tooltip" id="globe-tooltip" hidden></div>
       </div>
     `;
@@ -151,17 +169,17 @@ export class GlobeView {
     });
 
     this.zoomInBtn.addEventListener('click', () => {
-      this.zoom = Math.min(1.6, this.zoom + 0.14);
+      this.targetZoom = Math.min(1.65, (this.targetZoom ?? this.zoom) + 0.16);
     });
 
     this.zoomOutBtn.addEventListener('click', () => {
-      this.zoom = Math.max(0.72, this.zoom - 0.14);
+      this.targetZoom = Math.max(0.74, (this.targetZoom ?? this.zoom) - 0.16);
     });
 
     this.resetBtn.addEventListener('click', () => {
       this.targetYaw = -0.35;
-      this.targetPitch = 0.14;
-      this.zoom = 1.0;
+      this.targetPitch = 0.16;
+      this.targetZoom = 1.0;
       this.velYaw = 0;
       this.velPitch = 0;
     });
@@ -171,34 +189,66 @@ export class GlobeView {
       return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     };
 
+    const getPinchDistance = () => {
+      const pts = Array.from(this.activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    };
+
     this.canvas.addEventListener('pointerdown', (e) => {
+      const pos = getCanvasPos(e);
+      this.activePointers.set(e.pointerId, pos);
+      this.canvas.setPointerCapture(e.pointerId);
+
+      if (this.activePointers.size === 2) {
+        // Begin two-finger pinch zoom
+        this.pinchStartDist = getPinchDistance();
+        this.pinchStartZoom = this.zoom;
+        this.dragMoved = true;
+        this.isDragging = false;
+        this.targetZoom = null;
+        this.hideTooltip();
+        return;
+      }
+
       this.isDragging = true;
       this.dragMoved = false;
       this.targetYaw = null;
       this.targetPitch = null;
       this.velYaw = 0;
       this.velPitch = 0;
-      this.lastPointer = getCanvasPos(e);
-      this.canvas.setPointerCapture(e.pointerId);
+      this.lastPointer = pos;
       this.canvas.style.cursor = 'grabbing';
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
       const pos = getCanvasPos(e);
+      if (this.activePointers.has(e.pointerId)) {
+        this.activePointers.set(e.pointerId, pos);
+      }
+
+      if (this.activePointers.size === 2 && this.pinchStartDist > 0) {
+        const dist = getPinchDistance();
+        const ratio = dist / this.pinchStartDist;
+        this.zoom = Math.max(0.74, Math.min(1.7, this.pinchStartZoom * ratio));
+        this.dragMoved = true;
+        return;
+      }
+
       if (this.isDragging && this.lastPointer) {
         const dx = pos.x - this.lastPointer.x;
         const dy = pos.y - this.lastPointer.y;
-        if (Math.hypot(dx, dy) > 2) this.dragMoved = true;
+        if (Math.hypot(dx, dy) > 3) this.dragMoved = true;
 
-        const sensitivity = 0.0055 / Math.sqrt(this.zoom);
+        const sensitivity = 0.0052 / Math.sqrt(this.zoom);
         this.yaw += dx * sensitivity;
-        this.pitch = Math.max(-1.28, Math.min(1.28, this.pitch + dy * sensitivity));
-        this.velYaw = dx * sensitivity * 0.7;
-        this.velPitch = dy * sensitivity * 0.7;
+        this.pitch = Math.max(-1.32, Math.min(1.32, this.pitch + dy * sensitivity));
+        this.velYaw = dx * sensitivity * 0.65;
+        this.velPitch = dy * sensitivity * 0.65;
         this.lastPointer = pos;
         this.hoveredNode = null;
         this.hideTooltip();
-      } else {
+      } else if (e.pointerType !== 'touch') {
         const hit = this.hitTest(pos.x, pos.y);
         this.hoveredNode = hit;
         this.canvas.style.cursor = hit ? 'pointer' : 'grab';
@@ -210,9 +260,15 @@ export class GlobeView {
       }
     });
 
-    const endDrag = (e) => {
-      if (!this.isDragging) return;
+    const endPointer = (e) => {
       const pos = getCanvasPos(e);
+      this.activePointers.delete(e.pointerId);
+
+      if (this.activePointers.size < 2) {
+        this.pinchStartDist = 0;
+      }
+
+      if (!this.isDragging) return;
       this.isDragging = false;
       this.canvas.style.cursor = 'grab';
       if (!this.dragMoved) {
@@ -223,9 +279,11 @@ export class GlobeView {
       }
     };
 
-    this.canvas.addEventListener('pointerup', endDrag);
-    this.canvas.addEventListener('pointercancel', () => {
+    this.canvas.addEventListener('pointerup', endPointer);
+    this.canvas.addEventListener('pointercancel', (e) => {
+      this.activePointers.delete(e.pointerId);
       this.isDragging = false;
+      this.pinchStartDist = 0;
     });
     this.canvas.addEventListener('pointerleave', () => {
       if (!this.isDragging) {
@@ -237,7 +295,8 @@ export class GlobeView {
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       const delta = e.deltaY > 0 ? -0.07 : 0.07;
-      this.zoom = Math.max(0.72, Math.min(1.65, this.zoom + delta));
+      this.targetZoom = null;
+      this.zoom = Math.max(0.74, Math.min(1.7, this.zoom + delta));
     }, { passive: false });
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -249,13 +308,13 @@ export class GlobeView {
     this.tooltip.innerHTML = `
       <div class="gt-top">
         <span class="gt-dot" style="background:${el.color}"></span>
-        <strong>${el.number} ${el.name} (${el.symbol})</strong>
+        <strong>${el.number} · ${el.name} (${el.symbol})</strong>
       </div>
       <div class="gt-meta">${el.categoryLabel} · ${el.mass} u · ${el.phase}</div>
     `;
     const rect = this.stage.getBoundingClientRect();
-    const left = Math.min(rect.width - 210, Math.max(12, x + 16));
-    const top = Math.max(12, y - 54);
+    const left = Math.min(rect.width - 230, Math.max(12, x + 16));
+    const top = Math.max(12, y - 56);
     this.tooltip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
@@ -303,11 +362,9 @@ export class GlobeView {
   }
 
   hitTest(mx, my) {
-    // Check front-most projected tiles first
     for (let i = this.projected.length - 1; i >= 0; i--) {
       const p = this.projected[i];
       if (p.z < 0.08) continue;
-      // Solve 2x2 local tangent coordinates from screen offset
       const dx = mx - p.sx;
       const dy = my - p.sy;
       const det = p.a * p.d - p.b * p.c;
@@ -324,26 +381,33 @@ export class GlobeView {
   loop = () => {
     if (!this.visible) return;
 
-    if (!this.isDragging) {
+    if (this.targetZoom !== null) {
+      this.zoom += (this.targetZoom - this.zoom) * 0.16;
+      if (Math.abs(this.targetZoom - this.zoom) < 0.003) {
+        this.zoom = this.targetZoom;
+        this.targetZoom = null;
+      }
+    }
+
+    if (!this.isDragging && this.activePointers.size < 2) {
       if (this.targetYaw !== null && this.targetPitch !== null) {
-        // Shortest angular distance for yaw
         let dy = this.targetYaw - this.yaw;
         while (dy > Math.PI) dy -= Math.PI * 2;
         while (dy < -Math.PI) dy += Math.PI * 2;
-        this.yaw += dy * 0.1;
-        this.pitch += (this.targetPitch - this.pitch) * 0.1;
+        this.yaw += dy * 0.11;
+        this.pitch += (this.targetPitch - this.pitch) * 0.11;
         if (Math.abs(dy) < 0.004 && Math.abs(this.targetPitch - this.pitch) < 0.004) {
           this.targetYaw = null;
           this.targetPitch = null;
         }
       } else {
         this.yaw += this.velYaw;
-        this.pitch = Math.max(-1.28, Math.min(1.28, this.pitch + this.velPitch));
-        this.velYaw *= 0.94;
-        this.velPitch *= 0.94;
+        this.pitch = Math.max(-1.32, Math.min(1.32, this.pitch + this.velPitch));
+        this.velYaw *= 0.93;
+        this.velPitch *= 0.93;
 
         if (this.autoRotate && !this.hoveredNode && Math.abs(this.velYaw) < 0.002) {
-          this.yaw += 0.0022;
+          this.yaw += 0.0018;
         }
       }
     }
@@ -362,38 +426,38 @@ export class GlobeView {
     ctx.clearRect(0, 0, W, H);
 
     const cx = W * 0.5;
-    const cy = H * 0.48;
-    const baseRadius = Math.min(W * 0.42, H * 0.42) * this.zoom;
-    const R = Math.max(130, baseRadius);
+    const cy = H * 0.445;
+    const maxFit = Math.min(W * 0.42, H * 0.37);
+    const R = Math.max(118, maxFit * this.zoom);
 
-    // 1. Studio floor shadow underneath the globe (just like reference image.png)
-    const shadowY = cy + R * 1.03;
+    // 1. Soft studio grounding shadow underneath the globe
+    const shadowY = cy + R * 1.04;
     ctx.save();
     ctx.translate(cx, shadowY);
-    ctx.scale(1, 0.17);
-    const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.06, 0, 0, R * 0.88);
-    shadowGrad.addColorStop(0, dark ? 'rgba(0, 0, 0, 0.58)' : 'rgba(22, 25, 29, 0.22)');
-    shadowGrad.addColorStop(0.55, dark ? 'rgba(0, 0, 0, 0.20)' : 'rgba(22, 25, 29, 0.08)');
+    ctx.scale(1, 0.16);
+    const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 0.86);
+    shadowGrad.addColorStop(0, dark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(20, 30, 42, 0.18)');
+    shadowGrad.addColorStop(0.55, dark ? 'rgba(0, 0, 0, 0.18)' : 'rgba(20, 30, 42, 0.06)');
     shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.beginPath();
-    ctx.arc(0, 0, R * 0.88, 0, Math.PI * 2);
+    ctx.arc(0, 0, R * 0.86, 0, Math.PI * 2);
     ctx.fillStyle = shadowGrad;
     ctx.fill();
     ctx.restore();
 
-    // 2. Base globe sphere body
+    // 2. Smooth ceramic / obsidian sphere body
     const sphereGrad = ctx.createRadialGradient(
-      cx - R * 0.28, cy - R * 0.28, R * 0.08,
+      cx - R * 0.30, cy - R * 0.30, R * 0.06,
       cx, cy, R * 1.02
     );
     if (dark) {
-      sphereGrad.addColorStop(0, '#232B35');
-      sphereGrad.addColorStop(0.65, '#151B23');
-      sphereGrad.addColorStop(1, '#0C1016');
+      sphereGrad.addColorStop(0, '#1E2936');
+      sphereGrad.addColorStop(0.62, '#131B25');
+      sphereGrad.addColorStop(1, '#0B1017');
     } else {
       sphereGrad.addColorStop(0, '#FFFFFF');
-      sphereGrad.addColorStop(0.7, '#F2F0EA');
-      sphereGrad.addColorStop(1, '#DCD8CE');
+      sphereGrad.addColorStop(0.68, '#F4F1EA');
+      sphereGrad.addColorStop(1, '#E0DBD0');
     }
 
     ctx.save();
@@ -401,12 +465,21 @@ export class GlobeView {
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fillStyle = sphereGrad;
     ctx.fill();
-    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(22,25,29,0.10)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.09)' : 'rgba(23,27,33,0.09)';
+    ctx.lineWidth = 1.25;
     ctx.stroke();
 
-    // Clip tiles cleanly to the sphere's circular limb!
+    // Clip tiles cleanly inside the spherical limb
     ctx.clip();
+
+    // Subtle latitude guide arcs for tactile depth
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.035)' : 'rgba(23,27,33,0.04)';
+    ctx.lineWidth = 1;
+    for (const rFrac of [0.35, 0.68, 0.92]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * rFrac, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // 3. Project all 118 element tiles
     const cosY = Math.cos(this.yaw);
@@ -415,19 +488,19 @@ export class GlobeView {
     const sinX = Math.sin(this.pitch);
 
     const cardW = 100;
-    const cardH = 106;
-    const perspective = 3.2; // subtle perspective for natural spherical bulge
+    const cardH = 108;
+    const perspective = 3.35;
 
     this.projected = [];
 
     for (const node of this.nodes) {
       const [nx, ny, nz] = rotateVec(node.n, cosY, sinY, cosX, sinX);
-      if (nz < -0.15) continue; // back hemisphere
+      if (nz < -0.14) continue;
 
       const [ux, uy] = rotateVec(node.u, cosY, sinY, cosX, sinX);
       const [vx, vy] = rotateVec(node.v, cosY, sinY, cosX, sinX);
 
-      const perspScale = perspective / (perspective - nz * 0.42);
+      const perspScale = perspective / (perspective - nz * 0.40);
       const sx = cx + nx * R * perspScale;
       const sy = cy - ny * R * perspScale;
 
@@ -450,10 +523,9 @@ export class GlobeView {
       });
     }
 
-    // Sort back-to-front
     this.projected.sort((p1, p2) => p1.z - p2.z);
 
-    // 4. Draw each projected tile
+    // 4. Render each projected tile cleanly with zero overlap
     for (const p of this.projected) {
       const { node, z, sx, sy, a, b, c, d } = p;
       const el = node.el;
@@ -464,88 +536,98 @@ export class GlobeView {
       ctx.save();
       ctx.transform(a, b, c, d, sx, sy);
 
-      // Subtle limb fade + filter dimming
-      const limbAlpha = Math.max(0.15, Math.min(1, (z + 0.15) * 1.35));
-      ctx.globalAlpha = inFilter ? limbAlpha : limbAlpha * 0.16;
+      const limbAlpha = Math.max(0.14, Math.min(1, (z + 0.14) * 1.4));
+      ctx.globalAlpha = inFilter ? limbAlpha : limbAlpha * 0.15;
+
+      // Subtle elevation shadow for front-facing cards
+      if (z > 0.25 && inFilter) {
+        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 3, cardW, cardH, 14);
+        ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(20, 28, 38, 0.08)';
+        ctx.fill();
+      }
 
       // Tile surface
-      drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 13);
+      drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
       ctx.fillStyle = dark
-        ? (isHovered ? '#25303D' : '#1A212B')
-        : (isHovered ? '#FFFFFF' : '#FCFBF8');
+        ? (isHovered ? '#233040' : '#18222E')
+        : (isHovered ? '#FFFFFF' : '#FDFCFA');
       ctx.fill();
 
-      // Category soft tint band on the card
+      // Soft category header wash + crisp top accent bar
       ctx.save();
       ctx.clip();
       ctx.fillStyle = dark ? el.darkSoftColor : el.softColor;
-      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 28);
-      ctx.fillRect(-cardW / 2, cardH / 2 - 22, cardW, 22);
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 27);
+      ctx.fillStyle = el.color;
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 4.5);
       ctx.restore();
 
-      // Category border (dashed for synthetic radioactive superheavy elements >= 104 like image.png!)
-      drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 1.5, cardW - 3, cardH - 3, 12);
-      ctx.strokeStyle = isHovered ? (dark ? '#FFFFFF' : '#16191D') : el.color;
-      ctx.lineWidth = isHovered ? 4 : 2.6;
+      // Refined hairline border (dashed for superheavy synthetic elements >= 104)
+      drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 13);
+      ctx.strokeStyle = isHovered
+        ? (dark ? '#FFFFFF' : '#171B21')
+        : (synthCount > 0 ? '#0D7A72' : (dark ? 'rgba(255,255,255,0.16)' : el.color + '88'));
+      ctx.lineWidth = isHovered ? 3.5 : (synthCount > 0 ? 3.2 : 1.9);
       if (el.number >= 104 && !isHovered) {
-        ctx.setLineDash([7, 4]);
+        ctx.setLineDash([6, 4]);
       }
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Atomic number (top-left, zero-padded like physical periodic globe)
-      ctx.fillStyle = dark ? '#DCE3EC' : '#1F242B';
-      ctx.font = '700 16px "JetBrains Mono", ui-monospace, monospace';
+      // Atomic number (top-left)
+      ctx.fillStyle = dark ? '#E2E9F2' : '#1E242C';
+      ctx.font = '700 14.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(String(el.number).padStart(3, '0'), -cardW / 2 + 8, -cardH / 2 + 7);
+      ctx.fillText(String(el.number), -cardW / 2 + 9, -cardH / 2 + 8.5);
 
       // Atomic mass (top-right)
-      ctx.fillStyle = dark ? '#98A4B3' : '#535B66';
-      ctx.font = '500 12.5px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillStyle = dark ? '#9AA8B9' : '#5F6977';
+      ctx.font = '500 11.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'right';
       const massStr = el.mass >= 100 ? Number(el.mass).toFixed(1) : Number(el.mass).toFixed(2);
-      ctx.fillText(massStr, cardW / 2 - 8, -cardH / 2 + 9);
+      ctx.fillText(massStr, cardW / 2 - 9, -cardH / 2 + 10);
 
       // Element symbol (center bold)
-      ctx.fillStyle = dark ? '#F4F7FA' : '#111418';
-      ctx.font = '800 38px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillStyle = dark ? '#F5F8FC' : '#14181F';
+      ctx.font = '800 37px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(el.symbol, 0, 2);
+      ctx.fillText(el.symbol, 0, 5);
 
       // Element name (bottom)
-      ctx.fillStyle = dark ? '#C8D2DE' : '#2C333D';
-      ctx.font = '600 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillStyle = dark ? '#B8C4D4' : '#3C4654';
+      ctx.font = '600 12px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textBaseline = 'bottom';
       const shortName = el.name.length > 11 ? el.name.slice(0, 10) + '…' : el.name;
-      ctx.fillText(shortName, 0, cardH / 2 - 5);
+      ctx.fillText(shortName, 0, cardH / 2 - 7);
 
-      // Synthesis quantity badge if element is in lab
+      // Synthesis quantity pill (positioned neatly in top-right corner badge without covering name)
       if (synthCount > 0) {
-        ctx.fillStyle = '#0F766E';
-        ctx.beginPath();
-        ctx.arc(cardW / 2 - 14, cardH / 2 - 30, 13, 0, Math.PI * 2);
+        const bx = cardW / 2 - 15;
+        const by = cardH / 2 - 31;
+        ctx.fillStyle = dark ? '#22C7B8' : '#0D7A72';
+        drawRoundedRect(ctx, bx - 14, by - 10, 28, 20, 10);
         ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = dark ? '#061A18' : '#FFFFFF';
+        ctx.font = '800 11.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`×${synthCount}`, cardW / 2 - 14, cardH / 2 - 29);
+        ctx.fillText(`×${synthCount}`, bx, by + 0.5);
       }
 
       ctx.restore();
     }
 
-    // 5. Spherical specular highlight & ambient limb shading overlay
+    // 5. Spherical lighting & atmospheric limb shading
     const lightGrad = ctx.createRadialGradient(
       cx - R * 0.34, cy - R * 0.34, R * 0.04,
       cx, cy, R
     );
-    lightGrad.addColorStop(0, dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.28)');
+    lightGrad.addColorStop(0, dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.24)');
     lightGrad.addColorStop(0.55, 'rgba(0,0,0,0)');
-    lightGrad.addColorStop(0.86, dark ? 'rgba(0,0,0,0.28)' : 'rgba(20,25,35,0.10)');
-    lightGrad.addColorStop(1, dark ? 'rgba(0,0,0,0.62)' : 'rgba(20,25,35,0.28)');
+    lightGrad.addColorStop(0.86, dark ? 'rgba(0,0,0,0.26)' : 'rgba(20,28,38,0.08)');
+    lightGrad.addColorStop(1, dark ? 'rgba(0,0,0,0.58)' : 'rgba(20,28,38,0.22)');
     ctx.fillStyle = lightGrad;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 

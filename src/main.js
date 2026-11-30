@@ -1,11 +1,13 @@
-// Table of Elements Synthesis — Application Controller
-import { ELEMENTS, CATEGORIES } from './data/elements.js';
+// Table of Elements Synthesis — Application Controller (Desktop + Mobile App Shell)
+import { ELEMENTS, CATEGORIES, CATEGORY_MAP } from './data/elements.js';
 import { formatFormulaFromCounts } from './data/compounds.js';
 import { GlobeView } from './views/globeView.js';
 import { TreeView } from './views/treeView.js';
 import { WaveView } from './views/waveView.js';
 import { ElementInspector } from './components/inspector.js';
 import { SynthesisLab } from './components/synthesisLab.js';
+
+const MOBILE_BREAKPOINT = 860;
 
 const state = {
   view: 'globe',            // 'globe' | 'tree' | 'wave'
@@ -15,22 +17,44 @@ const state = {
   search: '',
   pickMode: false,
   labOpen: true,
+  filterOpen: false,
+  installOpen: false,
   dark: false
 };
 
-// Restore saved theme preference
+let deferredInstallPrompt = null;
+
+// Restore saved theme preference (or follow OS preference if unset)
 try {
   const savedTheme = localStorage.getItem('tos-theme');
   if (savedTheme === 'dark') state.dark = true;
-} catch { /* ignore */ }
+  else if (savedTheme === 'light') state.dark = false;
+  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    state.dark = true;
+  }
+} catch { /* sandboxed iframe fallback */ }
+
+function isMobileViewport() {
+  return window.innerWidth <= MOBILE_BREAKPOINT;
+}
 
 function applyTheme() {
   document.documentElement.dataset.theme = state.dark ? 'dark' : 'light';
   const btn = document.getElementById('theme-toggle');
   if (btn) {
-    btn.textContent = state.dark ? '☀ Light' : '☾ Dark';
     btn.setAttribute('aria-pressed', String(state.dark));
+    btn.title = state.dark ? 'Switch to light theme' : 'Switch to dark theme';
   }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', state.dark ? '#0C1118' : '#F7F5F0');
+  }
+  // Sync native Android status bar when running inside the APK WebView
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setTheme === 'function') {
+      window.AndroidBridge.setTheme(state.dark ? 'dark' : 'light');
+    }
+  } catch { /* ignore */ }
 }
 
 function isElementFilteredIn(el) {
@@ -61,8 +85,22 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+function registerPWA() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const pwaBtn = document.getElementById('im-pwa-trigger');
+    if (pwaBtn) pwaBtn.hidden = false;
+  });
+
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => { /* ignore in dev/sandbox */ });
+  }
+}
+
 function init() {
   applyTheme();
+  registerPWA();
 
   // Build Category Legend / Filter Chips
   const catBar = document.getElementById('category-chips');
@@ -82,14 +120,13 @@ function init() {
     }).join('')}
   `;
 
-  // Instantiate Inspector & Synthesis Lab
   let globeView, treeView, waveView;
 
   const inspector = new ElementInspector(document.getElementById('inspector-root'), {
     onAddToSynthesis: (el) => {
       synthesisLab.addElement(el.symbol, 1);
-      openLab();
-      showToast(`Added +1 ${el.symbol} (${el.name}) to Synthesis Lab`);
+      if (!isMobileViewport()) openLab();
+      showToast(`Added +1 ${el.symbol} (${el.name}) to Lab`);
     },
     onLoadCompound: (comp) => {
       synthesisLab.loadCounts(comp.counts);
@@ -111,6 +148,11 @@ function init() {
       document.body.classList.toggle('pick-mode-active', enabled);
       const banner = document.getElementById('pick-mode-banner');
       if (banner) banner.hidden = !enabled;
+      // On mobile, close the Lab drawer immediately when user turns on Pick Mode so they can tap elements!
+      if (enabled && isMobileViewport() && state.labOpen) {
+        setLabOpen(false);
+        showToast('Tap any element to add it to the Lab');
+      }
     },
     onInspectElement: (el) => {
       inspector.open(el);
@@ -123,8 +165,8 @@ function init() {
   const handleElementClick = (el, shiftKey) => {
     if (state.pickMode || shiftKey) {
       synthesisLab.addElement(el.symbol, 1);
-      if (window.innerWidth > 1080) openLab();
-      showToast(`+1 ${el.symbol} (${el.name}) → ${formatFormulaFromCounts(synthesisLab.counts)}`);
+      if (!isMobileViewport()) openLab();
+      showToast(`+1 ${el.symbol} → ${formatFormulaFromCounts(synthesisLab.counts)}`);
     } else {
       inspector.open(el);
     }
@@ -149,30 +191,89 @@ function init() {
 
   function updateMatchCounter() {
     const matched = ELEMENTS.filter(isElementFilteredIn);
+    const activeFilterCount =
+      (state.category !== 'all' ? 1 : 0) +
+      (state.metalGroup !== 'all' ? 1 : 0) +
+      (state.phase !== 'all' ? 1 : 0);
+    const isFiltered = activeFilterCount > 0 || state.search !== '';
+
+    const strip = document.getElementById('active-filter-strip');
     const counter = document.getElementById('filter-match-count');
-    const clearFiltersBtn = document.getElementById('clear-filters-btn');
-    const isFiltered = state.category !== 'all' || state.metalGroup !== 'all' || state.phase !== 'all' || state.search !== '';
+    const tagsEl = document.getElementById('active-filter-tags');
+    const sheetCount = document.getElementById('filter-sheet-count');
+    const sheetReset = document.getElementById('filter-sheet-reset');
+    const filterBadge = document.getElementById('filter-active-badge');
+    const filterToggle = document.getElementById('filter-toggle-btn');
 
     if (counter) {
-      counter.textContent = isFiltered ? `Showing ${matched.length} of 118 elements` : 'All 118 elements';
+      counter.textContent = isFiltered ? `${matched.length} of 118` : 'All 118 elements';
     }
-    if (clearFiltersBtn) {
-      clearFiltersBtn.hidden = !isFiltered;
+    if (sheetCount) {
+      sheetCount.textContent = isFiltered
+        ? `Showing ${matched.length} of 118 elements`
+        : 'Showing all 118 elements';
+    }
+    if (sheetReset) sheetReset.hidden = !isFiltered;
+
+    if (filterBadge) {
+      filterBadge.hidden = activeFilterCount === 0;
+      filterBadge.textContent = String(activeFilterCount);
+    }
+    if (filterToggle) {
+      filterToggle.classList.toggle('has-active', activeFilterCount > 0);
     }
 
-    // If user typed a specific search matching 1 element while in globe view, rotate smoothly to it!
+    if (tagsEl) {
+      const tags = [];
+      if (state.metalGroup !== 'all') {
+        const lbl = state.metalGroup === 'metal' ? 'Metals' : state.metalGroup === 'metalloid' ? 'Metalloids' : 'Nonmetals';
+        tags.push(`<span class="afs-tag">${lbl}</span>`);
+      }
+      if (state.category !== 'all' && CATEGORY_MAP[state.category]) {
+        const cat = CATEGORY_MAP[state.category];
+        tags.push(`<span class="afs-tag"><span class="afs-dot" style="background:${cat.color}"></span>${cat.label}</span>`);
+      }
+      if (state.phase !== 'all') {
+        tags.push(`<span class="afs-tag">${state.phase}</span>`);
+      }
+      if (state.search) {
+        tags.push(`<span class="afs-tag">“${state.search.replace(/</g, '&lt;')}”</span>`);
+      }
+      tagsEl.innerHTML = tags.join('');
+    }
+
+    if (strip) {
+      strip.hidden = !isFiltered;
+    }
+
+    // Rotate smoothly to unique search match on Globe
     if (state.view === 'globe' && state.search && matched.length === 1) {
       globeView.focusElement(matched[0].number);
     }
   }
 
   function updateLabBadge(counts) {
-    const badge = document.getElementById('lab-toggle-badge');
     const formula = formatFormulaFromCounts(counts);
-    if (badge) {
-      badge.textContent = formula || '0';
-      badge.classList.toggle('has-items', Boolean(formula));
+    const desktopBadge = document.getElementById('lab-toggle-badge');
+    const mobileBadge = document.getElementById('mobile-lab-badge');
+    if (desktopBadge) {
+      desktopBadge.textContent = formula || '0';
+      desktopBadge.classList.toggle('has-items', Boolean(formula));
     }
+    if (mobileBadge) {
+      mobileBadge.textContent = formula || '';
+      mobileBadge.hidden = !formula;
+    }
+  }
+
+  function syncMobileBottomNav() {
+    document.querySelectorAll('.mbn-btn').forEach(btn => {
+      const target = btn.dataset.mobileNav;
+      const isActive = (isMobileViewport() && state.labOpen)
+        ? target === 'lab'
+        : target === state.view;
+      btn.classList.toggle('active', isActive);
+    });
   }
 
   function setView(viewName) {
@@ -195,6 +296,7 @@ function init() {
     if (viewName === 'wave') {
       waveView.ensureRendered();
     }
+    syncMobileBottomNav();
     refreshAllViews();
   }
 
@@ -207,12 +309,52 @@ function init() {
       toggleBtn.classList.toggle('active', open);
       toggleBtn.setAttribute('aria-expanded', String(open));
     }
-    // Trigger globe resize smoothly after layout transition
-    setTimeout(() => globeView.resize(), 60);
+    syncMobileBottomNav();
+    setTimeout(() => globeView.resize(), 70);
   }
 
   function openLab() {
     if (!state.labOpen) setLabOpen(true);
+  }
+
+  function setFilterOpen(open) {
+    state.filterOpen = open;
+    const sheet = document.getElementById('filter-sheet');
+    const backdrop = document.getElementById('filter-backdrop');
+    const btn = document.getElementById('filter-toggle-btn');
+    if (sheet) {
+      sheet.hidden = !open;
+      requestAnimationFrame(() => sheet.classList.toggle('open', open));
+    }
+    if (backdrop) backdrop.hidden = !open;
+    if (btn) {
+      btn.classList.toggle('active', open);
+      btn.setAttribute('aria-expanded', String(open));
+    }
+  }
+
+  function setInstallOpen(open) {
+    state.installOpen = open;
+    const modal = document.getElementById('install-modal');
+    const backdrop = document.getElementById('install-backdrop');
+    if (modal) {
+      modal.hidden = !open;
+      requestAnimationFrame(() => modal.classList.toggle('open', open));
+    }
+    if (backdrop) backdrop.hidden = !open;
+  }
+
+  function resetAllFilters() {
+    state.category = 'all';
+    state.metalGroup = 'all';
+    state.phase = 'all';
+    state.search = '';
+    searchInput.value = '';
+    if (searchClearBtn) searchClearBtn.hidden = true;
+    syncMetalGroupButtons();
+    syncPhaseButtons();
+    catBar.querySelectorAll('.cat-chip').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+    refreshAllViews();
   }
 
   // On narrow screens, start with Synthesis Lab collapsed so the full table/globe takes center stage
@@ -220,14 +362,53 @@ function init() {
     state.labOpen = false;
   }
 
-  // Wire view tabs
+  // Wire desktop view tabs
   document.querySelectorAll('.view-tab').forEach(btn => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
   });
 
-  // Wire lab toggle
+  // Wire mobile bottom navigation tabs
+  document.querySelectorAll('.mbn-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.mobileNav;
+      if (state.filterOpen) setFilterOpen(false);
+      if (target === 'lab') {
+        setLabOpen(!state.labOpen);
+      } else {
+        if (state.labOpen && isMobileViewport()) setLabOpen(false);
+        setView(target);
+      }
+    });
+  });
+
+  // Wire desktop lab toggle
   document.getElementById('lab-toggle-btn').addEventListener('click', () => {
     setLabOpen(!state.labOpen);
+  });
+
+  // Wire Filter Sheet controls
+  document.getElementById('filter-toggle-btn').addEventListener('click', () => {
+    setFilterOpen(!state.filterOpen);
+  });
+  document.getElementById('filter-backdrop').addEventListener('click', () => setFilterOpen(false));
+  document.getElementById('filter-sheet-close').addEventListener('click', () => setFilterOpen(false));
+  document.getElementById('filter-sheet-reset').addEventListener('click', resetAllFilters);
+
+  // Wire Install / Get App button & modal
+  document.getElementById('install-app-btn').addEventListener('click', () => {
+    setInstallOpen(true);
+  });
+  document.getElementById('install-backdrop').addEventListener('click', () => setInstallOpen(false));
+  document.getElementById('install-modal-close').addEventListener('click', () => setInstallOpen(false));
+  document.getElementById('im-pwa-trigger').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const res = await deferredInstallPrompt.userChoice;
+    if (res && res.outcome === 'accepted') {
+      showToast('App installed!');
+      setInstallOpen(false);
+    }
+    deferredInstallPrompt = null;
   });
 
   // Wire pick-mode exit button on banner
@@ -246,9 +427,7 @@ function init() {
   catBar.querySelectorAll('.cat-chip').forEach(btn => {
     btn.addEventListener('click', () => {
       const selected = btn.dataset.cat;
-      // Clicking active category toggles back to 'all'
       state.category = (state.category === selected && selected !== 'all') ? 'all' : selected;
-      // Reset broad metalGroup when choosing a specific family
       if (state.category !== 'all') {
         state.metalGroup = 'all';
         syncMetalGroupButtons();
@@ -277,19 +456,41 @@ function init() {
     });
   });
 
-  // Wire Phase Filter
-  const phaseSelect = document.getElementById('phase-filter');
-  phaseSelect.addEventListener('change', () => {
-    state.phase = phaseSelect.value;
-    refreshAllViews();
+  // Wire Phase Filter Pills
+  function syncPhaseButtons() {
+    document.querySelectorAll('[data-phase]').forEach(b => {
+      b.classList.toggle('active', b.dataset.phase === state.phase);
+    });
+  }
+
+  document.querySelectorAll('[data-phase]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.phase = btn.dataset.phase;
+      syncPhaseButtons();
+      refreshAllViews();
+    });
   });
 
   // Wire Search Input
   const searchInput = document.getElementById('element-search');
+  const searchClearBtn = document.getElementById('search-clear-btn');
+
   searchInput.addEventListener('input', () => {
     state.search = searchInput.value.trim();
+    if (searchClearBtn) searchClearBtn.hidden = !state.search;
     refreshAllViews();
   });
+
+  if (searchClearBtn) {
+    searchClearBtn.addEventListener('click', () => {
+      state.search = '';
+      searchInput.value = '';
+      searchClearBtn.hidden = true;
+      searchInput.focus();
+      refreshAllViews();
+    });
+  }
+
   searchInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && state.search) {
       const matched = ELEMENTS.filter(isElementFilteredIn);
@@ -297,31 +498,40 @@ function init() {
         if (state.view === 'globe') globeView.focusElement(matched[0].number);
         inspector.open(matched[0]);
       }
+    } else if (e.key === 'Escape') {
+      searchInput.blur();
     }
   });
 
-  // Wire Clear Filters
-  document.getElementById('clear-filters-btn').addEventListener('click', () => {
-    state.category = 'all';
-    state.metalGroup = 'all';
-    state.phase = 'all';
-    state.search = '';
-    searchInput.value = '';
-    phaseSelect.value = 'all';
-    syncMetalGroupButtons();
-    catBar.querySelectorAll('.cat-chip').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
-    refreshAllViews();
-  });
+  // Wire Clear Filters on active strip
+  document.getElementById('clear-filters-btn').addEventListener('click', resetAllFilters);
+
+  // Native Android back-button handler (returns true if app consumed back press)
+  window.__handleBackButton = () => {
+    if (inspector.isOpen()) { inspector.close(); return true; }
+    if (state.installOpen) { setInstallOpen(false); return true; }
+    if (state.filterOpen) { setFilterOpen(false); return true; }
+    if (isMobileViewport() && state.labOpen) { setLabOpen(false); return true; }
+    return false;
+  };
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-    if (e.key === 'Escape' && inspector.isOpen()) {
-      inspector.close();
+    if (e.key === '/') {
+      e.preventDefault();
+      searchInput.focus();
       return;
     }
+
+    if (e.key === 'Escape') {
+      if (inspector.isOpen()) { inspector.close(); return; }
+      if (state.installOpen) { setInstallOpen(false); return; }
+      if (state.filterOpen) { setFilterOpen(false); return; }
+    }
+
     if (inspector.isOpen() && inspector.currentElement) {
       const num = inspector.currentElement.number;
       if (e.key === 'ArrowLeft' && num > 1) {
@@ -337,6 +547,11 @@ function init() {
     if (e.key === '1') setView('globe');
     else if (e.key === '2') setView('tree');
     else if (e.key === '3') setView('wave');
+    else if (e.key === 'f' || e.key === 'F') setFilterOpen(!state.filterOpen);
+  });
+
+  window.addEventListener('resize', () => {
+    syncMobileBottomNav();
   });
 
   // Initialize state (respect optional #globe / #tree / #wave hash)
@@ -347,4 +562,8 @@ function init() {
   setView(initialView);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}

@@ -29,9 +29,32 @@ Filter and highlight elements live across all three views by:
 - **State of matter at STP**: Solid, Liquid, Gas
 - **Instant search** by name, symbol, atomic number, or real-world use
 
+## Download & Install (Mobile & Desktop)
+
+### Android App (`.apk`)
+A signed, standalone Android app (`dist/Table-of-Elements-Synthesis.apk`, Android 7.0+ / API 24–35) is included and can be rebuilt anytime from `android/`:
+
+```bash
+bash scripts/build-apk.sh
+```
+
+Features full offline access to all 118 elements and 150+ compounds, hardware-accelerated 3D Globe with two-finger pinch-to-zoom, adaptive light/dark system bars, back-button navigation, and live NIH PubChem internet lookups.
+
+### Installable PWA (iOS, Android & Desktop)
+Host the repository via **GitHub Pages** (from `main`) or any HTTPS server:
+- **Android / Desktop Chrome & Edge**: Tap the in-app **App** button or browser **Install** prompt.
+- **iOS Safari**: Tap **Share → Add to Home Screen**.
+
+### Standalone Offline HTML
+Open `dist/Table-of-Elements-Synthesis-Offline.html` directly in any browser without a server, or rebuild it with:
+
+```bash
+python3 scripts/bundle-offline.py
+```
+
 ## Running Locally
 
-This is a zero-dependency vanilla HTML, CSS, and ES Modules web application. Serve it with any static HTTP server (or enable **GitHub Pages** directly from the `main` branch):
+This is a zero-dependency vanilla HTML, CSS, and ES Modules web application. Serve it with any static HTTP server:
 
 ```bash
 # Python

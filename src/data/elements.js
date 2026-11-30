@@ -3,16 +3,16 @@
 //             metalloid, nonmetal, halogen, noble-gas, lanthanide, actinide
 
 export const CATEGORIES = [
-  { id: 'alkali-metal', label: 'Alkali Metals', group: 'metal', color: '#D9534F', soft: '#FDECEA', darkSoft: 'rgba(217, 83, 79, 0.22)' },
-  { id: 'alkaline-earth', label: 'Alkaline Earth Metals', group: 'metal', color: '#D9822B', soft: '#FEF3E6', darkSoft: 'rgba(217, 130, 43, 0.22)' },
-  { id: 'transition-metal', label: 'Transition Metals', group: 'metal', color: '#3B82A6', soft: '#EAF4F9', darkSoft: 'rgba(59, 130, 166, 0.22)' },
-  { id: 'post-transition', label: 'Post-Transition Metals', group: 'metal', color: '#2F9E8F', soft: '#E8F6F4', darkSoft: 'rgba(47, 158, 143, 0.22)' },
-  { id: 'metalloid', label: 'Metalloids', group: 'metalloid', color: '#7A9A2E', soft: '#F2F6E7', darkSoft: 'rgba(122, 154, 46, 0.22)' },
-  { id: 'nonmetal', label: 'Reactive Nonmetals', group: 'nonmetal', color: '#2E8B57', soft: '#E8F5EE', darkSoft: 'rgba(46, 139, 87, 0.22)' },
-  { id: 'halogen', label: 'Halogens', group: 'nonmetal', color: '#C49A1A', soft: '#FBF6E2', darkSoft: 'rgba(196, 154, 26, 0.22)' },
-  { id: 'noble-gas', label: 'Noble Gases', group: 'nonmetal', color: '#4A6FA5', soft: '#ECF1F8', darkSoft: 'rgba(74, 111, 165, 0.22)' },
-  { id: 'lanthanide', label: 'Lanthanides', group: 'metal', color: '#B85D43', soft: '#F9EEEA', darkSoft: 'rgba(184, 93, 67, 0.22)' },
-  { id: 'actinide', label: 'Actinides', group: 'metal', color: '#A64B63', soft: '#F7EBF0', darkSoft: 'rgba(166, 75, 99, 0.22)' }
+  { id: 'alkali-metal', label: 'Alkali Metals', group: 'metal', color: '#DC5B57', soft: '#FDF0EF', darkSoft: 'rgba(220, 91, 87, 0.20)' },
+  { id: 'alkaline-earth', label: 'Alkaline Earth', group: 'metal', color: '#D98634', soft: '#FEF4E9', darkSoft: 'rgba(217, 134, 52, 0.20)' },
+  { id: 'transition-metal', label: 'Transition Metals', group: 'metal', color: '#3A82B5', soft: '#EDF5FA', darkSoft: 'rgba(58, 130, 181, 0.20)' },
+  { id: 'post-transition', label: 'Post-Transition', group: 'metal', color: '#279B8E', soft: '#EAF7F5', darkSoft: 'rgba(39, 155, 142, 0.20)' },
+  { id: 'metalloid', label: 'Metalloids', group: 'metalloid', color: '#789A32', soft: '#F3F7E9', darkSoft: 'rgba(120, 154, 50, 0.20)' },
+  { id: 'nonmetal', label: 'Nonmetals', group: 'nonmetal', color: '#2E9162', soft: '#EBF7F1', darkSoft: 'rgba(46, 145, 98, 0.20)' },
+  { id: 'halogen', label: 'Halogens', group: 'nonmetal', color: '#C69724', soft: '#FCF7E6', darkSoft: 'rgba(198, 151, 36, 0.20)' },
+  { id: 'noble-gas', label: 'Noble Gases', group: 'nonmetal', color: '#4B72B0', soft: '#EEF3FA', darkSoft: 'rgba(75, 114, 176, 0.20)' },
+  { id: 'lanthanide', label: 'Lanthanides', group: 'metal', color: '#C26449', soft: '#FBF1EE', darkSoft: 'rgba(194, 100, 73, 0.20)' },
+  { id: 'actinide', label: 'Actinides', group: 'metal', color: '#B0526F', soft: '#FAF0F3', darkSoft: 'rgba(176, 82, 111, 0.20)' }
 ];
 
 export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));

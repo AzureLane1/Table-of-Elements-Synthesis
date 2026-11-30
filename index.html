@@ -2,92 +2,145 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Table of Elements Synthesis — 3D Globe, Periodic Tree, 2D Wave Functions &amp; Compound Lab</title>
-  <meta name="description" content="Explore all 118 chemical elements across three interactive views — 3D rotatable Globe, Periodic Tree, and 2D Outermost Electron Wave Functions — plus a live Compound Synthesis Lab powered by local chemistry data and NIH PubChem." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Table of Elements Synthesis — 3D Globe, Periodic Tree, Wave Functions &amp; Compound Lab</title>
+  <meta name="description" content="Explore all 118 chemical elements across 3D Globe, Periodic Tree, and 2D Outermost Electron Wave Functions, plus a live Compound Synthesis Lab." />
+  <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0C1118" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Elements" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Top Navigation & View Switcher -->
+  <!-- App Top Bar -->
   <header class="app-header">
-    <div class="header-brand">
-      <div class="brand-mark" aria-hidden="true">
-        <span class="bm-num">118</span>
-        <span class="bm-sym">Ts</span>
+    <div class="header-left">
+      <div class="header-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="bm-num">118</span>
+          <span class="bm-sym">Ts</span>
+        </div>
+        <div class="brand-text">
+          <h1 class="app-title">Elements Synthesis</h1>
+          <p class="app-tagline">3D Atlas · Quantum Orbitals · Lab</p>
+        </div>
       </div>
-      <div class="brand-text">
-        <h1 class="app-title">Table of Elements Synthesis</h1>
-        <p class="app-tagline">Globe · Tree · 2D Wave Functions · Compound Lab</p>
+
+      <!-- Integrated Quick Search -->
+      <div class="search-wrap" id="header-search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="element-search" class="search-input" placeholder="Search element, symbol, #..." autocomplete="off" aria-label="Search elements" />
+        <button type="button" id="search-clear-btn" class="search-clear-btn" aria-label="Clear search" hidden>✕</button>
       </div>
     </div>
 
-    <!-- Primary 3-Type Switcher -->
-    <nav class="view-switcher" role="tablist" aria-label="Periodic table layout type">
+    <!-- Desktop Primary View Switcher -->
+    <nav class="view-switcher" role="tablist" aria-label="Periodic table layout">
       <button type="button" class="view-tab" data-view="globe" role="tab" aria-selected="false" id="tab-globe">
-        <span class="vt-icon" aria-hidden="true">◉</span>
+        <svg class="vt-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         <span>Globe</span>
       </button>
       <button type="button" class="view-tab" data-view="tree" role="tab" aria-selected="false" id="tab-tree">
-        <span class="vt-icon" aria-hidden="true">▲</span>
+        <svg class="vt-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 4 17 20 17 12 2"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
         <span>Tree</span>
       </button>
       <button type="button" class="view-tab" data-view="wave" role="tab" aria-selected="false" id="tab-wave">
-        <span class="vt-icon" aria-hidden="true">∿</span>
+        <svg class="vt-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 5-6 7 0s5 6 7 0 4-6 6 0"/></svg>
         <span>Wave</span>
       </button>
     </nav>
 
+    <!-- App Action Controls -->
     <div class="header-actions">
-      <button type="button" class="theme-btn" id="theme-toggle" aria-pressed="false" title="Toggle light/dark theme">☾ Dark</button>
+      <button type="button" class="hdr-btn" id="filter-toggle-btn" aria-expanded="false" aria-controls="filter-sheet" title="Filter elements">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+        <span class="hdr-btn-label">Filter</span>
+        <span class="filter-count-pill" id="filter-active-badge" hidden>0</span>
+      </button>
+
+      <button type="button" class="hdr-btn hdr-icon-btn" id="install-app-btn" title="Install or download app" aria-label="Install or download app">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="hdr-btn-label">App</span>
+      </button>
+
+      <button type="button" class="hdr-btn hdr-icon-btn" id="theme-toggle" aria-pressed="false" title="Toggle light/dark theme" aria-label="Toggle theme">
+        <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+
       <button type="button" class="lab-toggle-btn active" id="lab-toggle-btn" aria-expanded="true" aria-controls="synthesis-root">
-        <span>Synthesis Lab</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 14h7"/></svg>
+        <span>Lab</span>
         <span class="lab-badge has-items" id="lab-toggle-badge">H₂O</span>
       </button>
     </div>
   </header>
 
-  <!-- Classification, Phase & Search Filter Strip -->
-  <section class="filter-bar" aria-label="Element classification and filters">
-    <div class="filter-row-top">
-      <div class="search-wrap">
-        <span class="search-icon" aria-hidden="true">⌕</span>
-        <input type="search" id="element-search" class="search-input" placeholder="Search element by name, symbol, number, or use..." autocomplete="off" />
+  <!-- Active Filter Status Bar (Only visible when filters or search are active) -->
+  <div class="active-filter-strip" id="active-filter-strip" hidden>
+    <div class="afs-left">
+      <span class="match-count" id="filter-match-count">All 118 elements</span>
+      <span class="afs-tags" id="active-filter-tags"></span>
+    </div>
+    <button type="button" class="clear-filters-btn" id="clear-filters-btn">Reset</button>
+  </div>
+
+  <!-- Collapsible Filter Tray (Desktop) / Bottom Sheet (Mobile) -->
+  <div class="sheet-backdrop" id="filter-backdrop" hidden></div>
+  <section class="filter-sheet" id="filter-sheet" aria-label="Element filters" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="filter-sheet-head">
+      <div>
+        <h2 class="fs-title">Filter Elements</h2>
+        <span class="fs-count" id="filter-sheet-count">Showing all 118 elements</span>
       </div>
-
-      <div class="broad-class-group" role="group" aria-label="Filter by broad metallic class">
-        <button type="button" class="broad-btn active" data-mgroup="all">All</button>
-        <button type="button" class="broad-btn" data-mgroup="metal">Metals</button>
-        <button type="button" class="broad-btn" data-mgroup="metalloid">Metalloids</button>
-        <button type="button" class="broad-btn" data-mgroup="nonmetal">Nonmetals</button>
-      </div>
-
-      <label class="phase-select-wrap">
-        <span class="sr-only">Filter by state of matter</span>
-        <select id="phase-filter" class="phase-select" aria-label="State of matter at STP">
-          <option value="all">Any State (STP)</option>
-          <option value="Solid">Solid</option>
-          <option value="Liquid">Liquid</option>
-          <option value="Gas">Gas</option>
-        </select>
-      </label>
-
-      <div class="filter-meta">
-        <span class="match-count" id="filter-match-count">All 118 elements</span>
-        <button type="button" class="clear-filters-btn" id="clear-filters-btn" hidden>Reset</button>
+      <div class="fs-head-actions">
+        <button type="button" class="clear-filters-btn" id="filter-sheet-reset" hidden>Reset</button>
+        <button type="button" class="icon-btn" id="filter-sheet-close" aria-label="Close filters">Done</button>
       </div>
     </div>
 
-    <!-- All 10 Element Family Chips (Alkali Metals, Alkaline Earth, Transition, Nonmetals, Halogens, Noble Gases, etc.) -->
-    <div class="category-chips" id="category-chips" role="group" aria-label="Filter by chemical family"></div>
+    <div class="filter-sheet-body">
+      <div class="filter-row-controls">
+        <div class="filter-group">
+          <span class="fg-label">Class</span>
+          <div class="broad-class-group" role="group" aria-label="Filter by broad metallic class">
+            <button type="button" class="broad-btn active" data-mgroup="all">All</button>
+            <button type="button" class="broad-btn" data-mgroup="metal">Metals</button>
+            <button type="button" class="broad-btn" data-mgroup="metalloid">Metalloids</button>
+            <button type="button" class="broad-btn" data-mgroup="nonmetal">Nonmetals</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="fg-label">State (STP)</span>
+          <div class="phase-pill-group" role="group" aria-label="Filter by state of matter at STP">
+            <button type="button" class="phase-btn active" data-phase="all">Any</button>
+            <button type="button" class="phase-btn" data-phase="Solid">Solid</button>
+            <button type="button" class="phase-btn" data-phase="Liquid">Liquid</button>
+            <button type="button" class="phase-btn" data-phase="Gas">Gas</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="fg-label">Chemical Families</span>
+        <div class="category-chips" id="category-chips" role="group" aria-label="Filter by chemical family"></div>
+      </div>
+    </div>
   </section>
 
   <!-- Pick Mode Active Banner -->
   <div class="pick-mode-banner" id="pick-mode-banner" hidden>
-    <span><strong>Synthesis Pick Mode Active</strong> — Click any element on the table to add it directly to the Reaction Vessel. (Tip: Hold <kbd>Shift</kbd> + click anytime.)</span>
-    <button type="button" class="btn-ghost-xs" id="exit-pick-mode">Done Picking</button>
+    <span><strong>Pick Mode</strong> — Tap any element to add to the Lab. <span class="pm-desktop-tip">(Or hold <kbd>Shift</kbd> + click)</span></span>
+    <button type="button" class="btn-ghost-xs" id="exit-pick-mode">Done</button>
   </div>
 
   <!-- Main Workspace: Visualization Stage + Synthesis Lab Sidebar -->
@@ -101,8 +154,68 @@
     <aside class="synthesis-sidebar" id="synthesis-root" aria-label="Compound Synthesis Lab"></aside>
   </main>
 
-  <!-- Element Inspector Slide-Over Drawer -->
+  <!-- Native Mobile Bottom Tab Bar -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Primary navigation">
+    <button type="button" class="mbn-btn active" data-mobile-nav="globe">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>Globe</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mobile-nav="tree">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 4 17 20 17 12 2"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+      <span>Tree</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mobile-nav="wave">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 5-6 7 0s5 6 7 0 4-6 6 0"/></svg>
+      <span>Wave</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mobile-nav="lab" id="mbn-lab-btn">
+      <span class="mbn-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 14h7"/></svg>
+        <span class="mbn-badge" id="mobile-lab-badge">H₂O</span>
+      </span>
+      <span>Lab</span>
+    </button>
+  </nav>
+
+  <!-- Element Inspector Slide-Over Drawer (Desktop) / Bottom Sheet (Mobile) -->
   <div id="inspector-root"></div>
+
+  <!-- Install / Download App Modal -->
+  <div class="sheet-backdrop" id="install-backdrop" hidden></div>
+  <div class="install-modal" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="im-head">
+      <div class="im-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="bm-num">118</span>
+          <span class="bm-sym">Ts</span>
+        </div>
+        <div>
+          <h2 id="install-modal-title" class="im-title">Get Elements Synthesis</h2>
+          <p class="im-sub">Offline periodic atlas &amp; compound lab for Mobile &amp; Desktop</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="install-modal-close" aria-label="Close">✕</button>
+    </div>
+    <div class="im-body">
+      <button type="button" class="btn-primary im-pwa-btn" id="im-pwa-trigger" hidden>Install App Directly (PWA)</button>
+
+      <div class="im-card">
+        <div class="im-card-title">Android APK</div>
+        <p class="im-card-desc">Install the standalone Android package (<code>Table-of-Elements-Synthesis.apk</code>) directly from the repository releases or downloads for full-screen offline use + live PubChem lookups.</p>
+      </div>
+
+      <div class="im-card">
+        <div class="im-card-title">iOS (iPhone &amp; iPad)</div>
+        <p class="im-card-desc">Open the hosted app in Safari, tap the <strong>Share</strong> icon, then choose <strong>Add to Home Screen</strong> for a native full-screen app experience.</p>
+      </div>
+
+      <div class="im-card">
+        <div class="im-card-title">Desktop (Windows, macOS, Linux)</div>
+        <p class="im-card-desc">Click the install icon in Chrome/Edge’s address bar, or save the standalone offline HTML bundle to run anywhere without a server.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- Subtle Action Toast -->
   <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
