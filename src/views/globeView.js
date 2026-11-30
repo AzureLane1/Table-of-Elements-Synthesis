@@ -224,7 +224,7 @@ export class GlobeView {
     this.canvas.addEventListener('pointerdown', (e) => {
       const pos = getCanvasPos(e);
       this.activePointers.set(e.pointerId, pos);
-      this.canvas.setPointerCapture(e.pointerId);
+      try { this.canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
 
       if (this.activePointers.size === 2) {
         // Begin two-finger pinch zoom
@@ -232,6 +232,7 @@ export class GlobeView {
         this.pinchStartZoom = this.zoom;
         this.dragMoved = true;
         this.isDragging = false;
+        this.pressedNode = null;
         this.targetZoom = null;
         this.hideTooltip();
         return;
@@ -239,12 +240,16 @@ export class GlobeView {
 
       this.isDragging = true;
       this.dragMoved = false;
+      this.dragPointerType = e.pointerType || 'mouse';
+      this.downPointer = pos;
+      this.lastPointer = pos;
+      this.downHit = this.hitTest(pos.x, pos.y, e.pointerType === 'touch');
+      this.pressedNode = this.downHit;
       this.targetYaw = null;
       this.targetPitch = null;
       this.velYaw = 0;
       this.velPitch = 0;
-      this.lastPointer = pos;
-      this.canvas.style.cursor = 'grabbing';
+      this.canvas.style.cursor = this.downHit ? 'pointer' : 'grabbing';
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
@@ -261,11 +266,24 @@ export class GlobeView {
         return;
       }
 
-      if (this.isDragging && this.lastPointer) {
+      if (this.isDragging && this.lastPointer && this.downPointer) {
+        // Enforce a comfortable tap deadzone (14px on touch, 5px on mouse) before rotating
+        // so normal finger taps NEVER slide the globe away or cancel selection!
+        if (!this.dragMoved) {
+          const totalMove = Math.hypot(pos.x - this.downPointer.x, pos.y - this.downPointer.y);
+          const threshold = this.dragPointerType === 'touch' ? 14 : 5;
+          if (totalMove < threshold) {
+            return;
+          }
+          this.dragMoved = true;
+          this.pressedNode = null;
+          this.lastPointer = pos;
+          this.canvas.style.cursor = 'grabbing';
+          return;
+        }
+
         const dx = pos.x - this.lastPointer.x;
         const dy = pos.y - this.lastPointer.y;
-        if (Math.hypot(dx, dy) > 3) this.dragMoved = true;
-
         const sensitivity = 0.0052 / Math.sqrt(this.zoom);
         this.yaw += dx * sensitivity;
         this.pitch = Math.max(-1.32, Math.min(1.32, this.pitch + dy * sensitivity));
@@ -275,7 +293,7 @@ export class GlobeView {
         this.hoveredNode = null;
         this.hideTooltip();
       } else if (e.pointerType !== 'touch') {
-        const hit = this.hitTest(pos.x, pos.y);
+        const hit = this.hitTest(pos.x, pos.y, false);
         this.hoveredNode = hit;
         this.canvas.style.cursor = hit ? 'pointer' : 'grab';
         if (hit) {
@@ -295,10 +313,20 @@ export class GlobeView {
       }
 
       if (!this.isDragging) return;
+      const wasTap = !this.dragMoved;
+      const tappedHit = this.downHit;
+      const isTouch = this.dragPointerType === 'touch';
+
       this.isDragging = false;
+      this.pressedNode = null;
+      this.downHit = null;
+      this.downPointer = null;
       this.canvas.style.cursor = 'grab';
-      if (!this.dragMoved) {
-        const hit = this.hitTest(pos.x, pos.y);
+
+      if (wasTap) {
+        this.velYaw = 0;
+        this.velPitch = 0;
+        const hit = tappedHit || this.hitTest(pos.x, pos.y, isTouch);
         if (hit) {
           this.callbacks.onSelect(hit.el, e.shiftKey);
         }
@@ -309,6 +337,8 @@ export class GlobeView {
     this.canvas.addEventListener('pointercancel', (e) => {
       this.activePointers.delete(e.pointerId);
       this.isDragging = false;
+      this.pressedNode = null;
+      this.downHit = null;
       this.pinchStartDist = 0;
     });
     this.canvas.addEventListener('pointerleave', () => {
@@ -387,17 +417,18 @@ export class GlobeView {
     }
   }
 
-  hitTest(mx, my) {
+  hitTest(mx, my, isTouch = false) {
+    const pad = isTouch ? 0.56 : 0.50;
     for (let i = this.projected.length - 1; i >= 0; i--) {
       const p = this.projected[i];
-      if (p.z < 0.08) continue;
+      if (p.z < 0.05) continue;
       const dx = mx - p.sx;
       const dy = my - p.sy;
       const det = p.a * p.d - p.b * p.c;
       if (Math.abs(det) < 1e-4) continue;
       const lx = (dx * p.d - dy * p.c) / det;
       const ly = (-dx * p.b + dy * p.a) / det;
-      if (Math.abs(lx) <= p.cardW * 0.5 && Math.abs(ly) <= p.cardH * 0.5) {
+      if (Math.abs(lx) <= p.cardW * pad && Math.abs(ly) <= p.cardH * pad) {
         return p.node;
       }
     }
@@ -552,7 +583,7 @@ export class GlobeView {
     for (const p of this.projected) {
       const { node, z, sx, sy, a, b, c, d } = p;
       const el = node.el;
-      const isHovered = this.hoveredNode === node && z > 0.05;
+      const isHovered = (this.hoveredNode === node || this.pressedNode === node) && z > 0.05;
       const inFilter = this.callbacks.isFilteredIn(el);
       const synthCount = this.callbacks.getSynthesisCount(el.symbol);
 
