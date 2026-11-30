@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Table of Elements Synthesis — 3D Globe, Periodic Tree, 2D Wave Functions &amp; Compound Lab</title>
+  <meta name="description" content="Explore all 118 chemical elements across three interactive views — 3D rotatable Globe, Periodic Tree, and 2D Outermost Electron Wave Functions — plus a live Compound Synthesis Lab powered by local chemistry data and NIH PubChem." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Navigation & View Switcher -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="bm-num">118</span>
+        <span class="bm-sym">Ts</span>
+      </div>
+      <div class="brand-text">
+        <h1 class="app-title">Table of Elements Synthesis</h1>
+        <p class="app-tagline">Globe · Tree · 2D Wave Functions · Compound Lab</p>
+      </div>
+    </div>
+
+    <!-- Primary 3-Type Switcher -->
+    <nav class="view-switcher" role="tablist" aria-label="Periodic table layout type">
+      <button type="button" class="view-tab" data-view="globe" role="tab" aria-selected="false" id="tab-globe">
+        <span class="vt-icon" aria-hidden="true">◉</span>
+        <span>Globe</span>
+      </button>
+      <button type="button" class="view-tab" data-view="tree" role="tab" aria-selected="false" id="tab-tree">
+        <span class="vt-icon" aria-hidden="true">▲</span>
+        <span>Tree</span>
+      </button>
+      <button type="button" class="view-tab" data-view="wave" role="tab" aria-selected="false" id="tab-wave">
+        <span class="vt-icon" aria-hidden="true">∿</span>
+        <span>Wave</span>
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="theme-btn" id="theme-toggle" aria-pressed="false" title="Toggle light/dark theme">☾ Dark</button>
+      <button type="button" class="lab-toggle-btn active" id="lab-toggle-btn" aria-expanded="true" aria-controls="synthesis-root">
+        <span>Synthesis Lab</span>
+        <span class="lab-badge has-items" id="lab-toggle-badge">H₂O</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Classification, Phase & Search Filter Strip -->
+  <section class="filter-bar" aria-label="Element classification and filters">
+    <div class="filter-row-top">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="element-search" class="search-input" placeholder="Search element by name, symbol, number, or use..." autocomplete="off" />
+      </div>
+
+      <div class="broad-class-group" role="group" aria-label="Filter by broad metallic class">
+        <button type="button" class="broad-btn active" data-mgroup="all">All</button>
+        <button type="button" class="broad-btn" data-mgroup="metal">Metals</button>
+        <button type="button" class="broad-btn" data-mgroup="metalloid">Metalloids</button>
+        <button type="button" class="broad-btn" data-mgroup="nonmetal">Nonmetals</button>
+      </div>
+
+      <label class="phase-select-wrap">
+        <span class="sr-only">Filter by state of matter</span>
+        <select id="phase-filter" class="phase-select" aria-label="State of matter at STP">
+          <option value="all">Any State (STP)</option>
+          <option value="Solid">Solid</option>
+          <option value="Liquid">Liquid</option>
+          <option value="Gas">Gas</option>
+        </select>
+      </label>
+
+      <div class="filter-meta">
+        <span class="match-count" id="filter-match-count">All 118 elements</span>
+        <button type="button" class="clear-filters-btn" id="clear-filters-btn" hidden>Reset</button>
+      </div>
+    </div>
+
+    <!-- All 10 Element Family Chips (Alkali Metals, Alkaline Earth, Transition, Nonmetals, Halogens, Noble Gases, etc.) -->
+    <div class="category-chips" id="category-chips" role="group" aria-label="Filter by chemical family"></div>
+  </section>
+
+  <!-- Pick Mode Active Banner -->
+  <div class="pick-mode-banner" id="pick-mode-banner" hidden>
+    <span><strong>Synthesis Pick Mode Active</strong> — Click any element on the table to add it directly to the Reaction Vessel. (Tip: Hold <kbd>Shift</kbd> + click anytime.)</span>
+    <button type="button" class="btn-ghost-xs" id="exit-pick-mode">Done Picking</button>
+  </div>
+
+  <!-- Main Workspace: Visualization Stage + Synthesis Lab Sidebar -->
+  <main class="workspace-layout" id="workspace-layout">
+    <section class="stage-area" aria-label="Periodic table visualization">
+      <div id="view-globe" class="view-pane view-pane-globe"></div>
+      <div id="view-tree" class="view-pane view-pane-tree" hidden></div>
+      <div id="view-wave" class="view-pane view-pane-wave" hidden></div>
+    </section>
+
+    <aside class="synthesis-sidebar" id="synthesis-root" aria-label="Compound Synthesis Lab"></aside>
+  </main>
+
+  <!-- Element Inspector Slide-Over Drawer -->
+  <div id="inspector-root"></div>
+
+  <!-- Subtle Action Toast -->
+  <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
