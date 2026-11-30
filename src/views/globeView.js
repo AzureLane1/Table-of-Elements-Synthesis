@@ -427,61 +427,39 @@ export class GlobeView {
 
     const cx = W * 0.5;
     const cy = H * 0.445;
-    const maxFit = Math.min(W * 0.42, H * 0.37);
-    const R = Math.max(118, maxFit * this.zoom);
+    const maxFit = Math.min(W * 0.41, H * 0.365);
+    const R = Math.max(115, maxFit * this.zoom);
 
-    // 1. Soft studio grounding shadow underneath the globe
-    const shadowY = cy + R * 1.04;
+    // 1. Subtle atmospheric bloom behind the floating constellation (no hard circle edge)
+    const auraGrad = ctx.createRadialGradient(cx, cy - R * 0.08, R * 0.05, cx, cy, R * 1.45);
+    if (dark) {
+      auraGrad.addColorStop(0, 'rgba(34, 199, 184, 0.14)');
+      auraGrad.addColorStop(0.5, 'rgba(58, 130, 181, 0.06)');
+      auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    } else {
+      auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+      auraGrad.addColorStop(0.55, 'rgba(13, 122, 114, 0.06)');
+      auraGrad.addColorStop(1, 'rgba(13, 122, 114, 0)');
+    }
+    ctx.fillStyle = auraGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Soft floating ground shadow below the suspended globe
+    const shadowY = cy + R * 1.14;
     ctx.save();
     ctx.translate(cx, shadowY);
-    ctx.scale(1, 0.16);
-    const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 0.86);
-    shadowGrad.addColorStop(0, dark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(20, 30, 42, 0.18)');
-    shadowGrad.addColorStop(0.55, dark ? 'rgba(0, 0, 0, 0.18)' : 'rgba(20, 30, 42, 0.06)');
+    ctx.scale(1, 0.14);
+    const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.04, 0, 0, R * 0.82);
+    shadowGrad.addColorStop(0, dark ? 'rgba(0, 0, 0, 0.44)' : 'rgba(16, 48, 56, 0.14)');
+    shadowGrad.addColorStop(0.55, dark ? 'rgba(0, 0, 0, 0.14)' : 'rgba(16, 48, 56, 0.05)');
     shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.beginPath();
-    ctx.arc(0, 0, R * 0.86, 0, Math.PI * 2);
+    ctx.arc(0, 0, R * 0.82, 0, Math.PI * 2);
     ctx.fillStyle = shadowGrad;
     ctx.fill();
     ctx.restore();
 
-    // 2. Smooth ceramic / obsidian sphere body
-    const sphereGrad = ctx.createRadialGradient(
-      cx - R * 0.30, cy - R * 0.30, R * 0.06,
-      cx, cy, R * 1.02
-    );
-    if (dark) {
-      sphereGrad.addColorStop(0, '#1E2936');
-      sphereGrad.addColorStop(0.62, '#131B25');
-      sphereGrad.addColorStop(1, '#0B1017');
-    } else {
-      sphereGrad.addColorStop(0, '#FFFFFF');
-      sphereGrad.addColorStop(0.68, '#F4F1EA');
-      sphereGrad.addColorStop(1, '#E0DBD0');
-    }
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fillStyle = sphereGrad;
-    ctx.fill();
-    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.09)' : 'rgba(23,27,33,0.09)';
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    // Clip tiles cleanly inside the spherical limb
-    ctx.clip();
-
-    // Subtle latitude guide arcs for tactile depth
-    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.035)' : 'rgba(23,27,33,0.04)';
-    ctx.lineWidth = 1;
-    for (const rFrac of [0.35, 0.68, 0.92]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * rFrac, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // 3. Project all 118 element tiles
+    // 3. Project all 118 floating element tiles in full 3D depth (front + back hemisphere)
     const cosY = Math.cos(this.yaw);
     const sinY = Math.sin(this.yaw);
     const cosX = Math.cos(this.pitch);
@@ -489,18 +467,16 @@ export class GlobeView {
 
     const cardW = 100;
     const cardH = 108;
-    const perspective = 3.35;
+    const perspective = 3.2;
 
     this.projected = [];
 
     for (const node of this.nodes) {
       const [nx, ny, nz] = rotateVec(node.n, cosY, sinY, cosX, sinX);
-      if (nz < -0.14) continue;
-
       const [ux, uy] = rotateVec(node.u, cosY, sinY, cosX, sinX);
       const [vx, vy] = rotateVec(node.v, cosY, sinY, cosX, sinX);
 
-      const perspScale = perspective / (perspective - nz * 0.40);
+      const perspScale = perspective / (perspective - nz * 0.62);
       const sx = cx + nx * R * perspScale;
       const sy = cy - ny * R * perspScale;
 
@@ -523,51 +499,74 @@ export class GlobeView {
       });
     }
 
+    // Painter's algorithm: draw farthest back tiles first, closest front tiles last
     this.projected.sort((p1, p2) => p1.z - p2.z);
 
-    // 4. Render each projected tile cleanly with zero overlap
+    // 4. Draw each floating tile (no sphere clip — cards float freely in 3D space!)
     for (const p of this.projected) {
       const { node, z, sx, sy, a, b, c, d } = p;
       const el = node.el;
-      const isHovered = this.hoveredNode === node;
+      const isHovered = this.hoveredNode === node && z > 0.05;
       const inFilter = this.callbacks.isFilteredIn(el);
       const synthCount = this.callbacks.getSynthesisCount(el.symbol);
 
       ctx.save();
       ctx.transform(a, b, c, d, sx, sy);
 
-      const limbAlpha = Math.max(0.14, Math.min(1, (z + 0.14) * 1.4));
-      ctx.globalAlpha = inFilter ? limbAlpha : limbAlpha * 0.15;
+      // Back-facing tiles: render as sleek translucent color-tinted glass backs so
+      // you see the hollow 3D sphere structure without messy mirrored text!
+      if (z < 0.02) {
+        const backDepth = Math.max(0.11, Math.min(0.28, (z + 1.0) * 0.16 + 0.10));
+        ctx.globalAlpha = inFilter ? backDepth : backDepth * 0.25;
 
-      // Subtle elevation shadow for front-facing cards
-      if (z > 0.25 && inFilter) {
-        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 3, cardW, cardH, 14);
-        ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(20, 28, 38, 0.08)';
+        drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
+        ctx.fillStyle = dark ? el.color : el.softColor;
+        ctx.fill();
+
+        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 1.5, cardW - 3, cardH - 3, 13);
+        ctx.strokeStyle = el.color;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.restore();
+        continue;
+      }
+
+      // Front-facing floating tiles: crisp, elevated, full typography
+      const frontAlpha = Math.max(0.36, Math.min(1, 0.34 + z * 0.92));
+      ctx.globalAlpha = inFilter ? frontAlpha : frontAlpha * 0.14;
+
+      // Floating elevation drop shadow
+      if (inFilter) {
+        drawRoundedRect(ctx, -cardW / 2 + 2, -cardH / 2 + 5, cardW, cardH, 15);
+        ctx.fillStyle = dark
+          ? (isHovered ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.36)')
+          : (isHovered ? 'rgba(14, 42, 52, 0.22)' : 'rgba(14, 42, 52, 0.12)');
         ctx.fill();
       }
 
-      // Tile surface
+      // Crisp floating card body
       drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
       ctx.fillStyle = dark
-        ? (isHovered ? '#233040' : '#18222E')
-        : (isHovered ? '#FFFFFF' : '#FDFCFA');
+        ? (isHovered ? '#203244' : '#152332')
+        : (isHovered ? '#FFFFFF' : 'rgba(255, 255, 255, 0.96)');
       ctx.fill();
 
-      // Soft category header wash + crisp top accent bar
+      // Soft category top wash + crisp color accent bar
       ctx.save();
       ctx.clip();
       ctx.fillStyle = dark ? el.darkSoftColor : el.softColor;
       ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 27);
       ctx.fillStyle = el.color;
-      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 4.5);
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 5);
       ctx.restore();
 
-      // Refined hairline border (dashed for superheavy synthetic elements >= 104)
+      // Refined border (dashed for synthetic superheavy elements >= 104)
       drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 13);
       ctx.strokeStyle = isHovered
-        ? (dark ? '#FFFFFF' : '#171B21')
-        : (synthCount > 0 ? '#0D7A72' : (dark ? 'rgba(255,255,255,0.16)' : el.color + '88'));
-      ctx.lineWidth = isHovered ? 3.5 : (synthCount > 0 ? 3.2 : 1.9);
+        ? (dark ? '#FFFFFF' : '#12202A')
+        : (synthCount > 0 ? (dark ? '#22C7B8' : '#0D7A72') : (dark ? el.color + 'AA' : el.color + '99'));
+      ctx.lineWidth = isHovered ? 3.5 : (synthCount > 0 ? 3.2 : 2.1);
       if (el.number >= 104 && !isHovered) {
         ctx.setLineDash([6, 4]);
       }
@@ -575,34 +574,34 @@ export class GlobeView {
       ctx.setLineDash([]);
 
       // Atomic number (top-left)
-      ctx.fillStyle = dark ? '#E2E9F2' : '#1E242C';
+      ctx.fillStyle = dark ? '#E2ECF5' : '#1B2834';
       ctx.font = '700 14.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(String(el.number), -cardW / 2 + 9, -cardH / 2 + 8.5);
 
       // Atomic mass (top-right)
-      ctx.fillStyle = dark ? '#9AA8B9' : '#5F6977';
+      ctx.fillStyle = dark ? '#93A7BC' : '#5A6A7A';
       ctx.font = '500 11.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'right';
       const massStr = el.mass >= 100 ? Number(el.mass).toFixed(1) : Number(el.mass).toFixed(2);
       ctx.fillText(massStr, cardW / 2 - 9, -cardH / 2 + 10);
 
       // Element symbol (center bold)
-      ctx.fillStyle = dark ? '#F5F8FC' : '#14181F';
+      ctx.fillStyle = dark ? '#F4F9FD' : '#111C26';
       ctx.font = '800 37px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(el.symbol, 0, 5);
 
       // Element name (bottom)
-      ctx.fillStyle = dark ? '#B8C4D4' : '#3C4654';
+      ctx.fillStyle = dark ? '#B8C9DA' : '#3A4A59';
       ctx.font = '600 12px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textBaseline = 'bottom';
       const shortName = el.name.length > 11 ? el.name.slice(0, 10) + '…' : el.name;
       ctx.fillText(shortName, 0, cardH / 2 - 7);
 
-      // Synthesis quantity pill (positioned neatly in top-right corner badge without covering name)
+      // Synthesis quantity pill
       if (synthCount > 0) {
         const bx = cardW / 2 - 15;
         const by = cardH / 2 - 31;
@@ -618,19 +617,5 @@ export class GlobeView {
 
       ctx.restore();
     }
-
-    // 5. Spherical lighting & atmospheric limb shading
-    const lightGrad = ctx.createRadialGradient(
-      cx - R * 0.34, cy - R * 0.34, R * 0.04,
-      cx, cy, R
-    );
-    lightGrad.addColorStop(0, dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.24)');
-    lightGrad.addColorStop(0.55, 'rgba(0,0,0,0)');
-    lightGrad.addColorStop(0.86, dark ? 'rgba(0,0,0,0.26)' : 'rgba(20,28,38,0.08)');
-    lightGrad.addColorStop(1, dark ? 'rgba(0,0,0,0.58)' : 'rgba(20,28,38,0.22)');
-    ctx.fillStyle = lightGrad;
-    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-
-    ctx.restore();
   }
 }

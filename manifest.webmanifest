@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F7F5F0",
-  "theme_color": "#0D7A72",
+  "background_color": "#D2E6E8",
+  "theme_color": "#0B7A75",
   "categories": ["education", "science", "utilities"],
   "icons": [
     {

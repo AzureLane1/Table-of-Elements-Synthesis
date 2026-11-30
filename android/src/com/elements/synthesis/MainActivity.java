@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private void applySystemBars(final boolean dark) {
         runOnUiThread(() -> {
             Window window = getWindow();
-            int bg = Color.parseColor(dark ? "#0C1118" : "#F7F5F0");
+            int bg = Color.parseColor(dark ? "#06131E" : "#D2E6E8");
             window.setStatusBarColor(bg);
             window.setNavigationBarColor(bg);
             if (webView != null) {

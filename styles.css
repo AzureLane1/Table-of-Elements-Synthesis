@@ -4,26 +4,27 @@
    ========================================================================== */
 
 :root {
-  --bg: #F7F5F0;
-  --bg-subtle: #EEEAE2;
+  --bg: #DDEAE9;
+  --bg-canvas: linear-gradient(155deg, #D2E6E8 0%, #E4EFEA 45%, #DCE6F0 100%);
+  --bg-subtle: #E4EEED;
   --surface: #FFFFFF;
-  --surface-raised: #FBFAF7;
-  --surface-glass: rgba(255, 255, 255, 0.88);
-  --border: #E5E0D6;
-  --border-strong: #CEC7B9;
-  --text: #161A20;
-  --text-muted: #586270;
-  --text-faint: #848E9C;
+  --surface-raised: #F4F9F8;
+  --surface-glass: rgba(250, 253, 253, 0.84);
+  --border: #CBE0DF;
+  --border-strong: #AEC9C8;
+  --text: #13222B;
+  --text-muted: #46606E;
+  --text-faint: #6D8896;
 
-  --accent: #0D7A72;
-  --accent-hover: #0A635D;
-  --accent-soft: #E5F5F3;
+  --accent: #0B7A75;
+  --accent-hover: #08605C;
+  --accent-soft: #D7F2EF;
   --accent-text: #FFFFFF;
 
-  --shadow-xs: 0 1px 2px rgba(20, 26, 36, 0.04);
-  --shadow-sm: 0 2px 6px rgba(20, 26, 36, 0.06);
-  --shadow-md: 0 10px 28px rgba(20, 26, 36, 0.09);
-  --shadow-lg: 0 22px 54px rgba(20, 26, 36, 0.16);
+  --shadow-xs: 0 1px 2px rgba(14, 40, 50, 0.05);
+  --shadow-sm: 0 3px 10px rgba(14, 40, 50, 0.08);
+  --shadow-md: 0 12px 30px rgba(14, 40, 50, 0.11);
+  --shadow-lg: 0 24px 56px rgba(14, 40, 50, 0.18);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -37,26 +38,27 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0C1118;
-  --bg-subtle: #131B25;
-  --surface: #151E2A;
-  --surface-raised: #1B2634;
-  --surface-glass: rgba(21, 30, 42, 0.88);
-  --border: #253244;
-  --border-strong: #37475E;
-  --text: #EEF2F7;
-  --text-muted: #9AA8BA;
-  --text-faint: #6D7B8E;
+  --bg: #081521;
+  --bg-canvas: linear-gradient(155deg, #06131E 0%, #0A1E2E 48%, #0E1B2B 100%);
+  --bg-subtle: #0F2233;
+  --surface: #112233;
+  --surface-raised: #162B40;
+  --surface-glass: rgba(13, 29, 44, 0.86);
+  --border: #203A52;
+  --border-strong: #31506E;
+  --text: #ECF4FA;
+  --text-muted: #93ADC4;
+  --text-faint: #66839E;
 
   --accent: #22C7B8;
   --accent-hover: #3AD6C8;
-  --accent-soft: rgba(34, 199, 184, 0.15);
-  --accent-text: #061A18;
+  --accent-soft: rgba(34, 199, 184, 0.16);
+  --accent-text: #051A18;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 24px 58px rgba(0, 0, 0, 0.65);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 24px 58px rgba(0, 0, 0, 0.68);
 }
 
 *, *::before, *::after {
@@ -73,6 +75,8 @@ html, body {
   padding: 0;
   min-height: 100%;
   background: var(--bg);
+  background-image: var(--bg-canvas);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -787,7 +791,18 @@ button, input, select {
   overflow: hidden;
   user-select: none;
   touch-action: none;
-  background: radial-gradient(circle at 50% 42%, var(--surface-raised) 0%, var(--bg) 72%);
+  background:
+    radial-gradient(ellipse 68% 58% at 24% 22%, rgba(124, 206, 198, 0.34), transparent 64%),
+    radial-gradient(ellipse 64% 56% at 78% 76%, rgba(132, 178, 224, 0.30), transparent 64%),
+    radial-gradient(ellipse 52% 46% at 50% 45%, rgba(255, 255, 255, 0.50), transparent 72%),
+    linear-gradient(155deg, #CCE4E6 0%, #DFECE9 48%, #D1E1EE 100%);
+}
+
+[data-theme="dark"] .globe-stage {
+  background:
+    radial-gradient(ellipse 62% 54% at 22% 20%, rgba(20, 184, 166, 0.16), transparent 62%),
+    radial-gradient(ellipse 60% 54% at 80% 78%, rgba(56, 130, 196, 0.18), transparent 62%),
+    linear-gradient(155deg, #05111B 0%, #091C2C 50%, #0D1A2B 100%);
 }
 
 .globe-canvas {

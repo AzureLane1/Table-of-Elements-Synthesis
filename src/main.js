@@ -47,7 +47,7 @@ function applyTheme() {
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', state.dark ? '#0C1118' : '#F7F5F0');
+    metaTheme.setAttribute('content', state.dark ? '#06131E' : '#D2E6E8');
   }
   // Sync native Android status bar when running inside the APK WebView
   try {
