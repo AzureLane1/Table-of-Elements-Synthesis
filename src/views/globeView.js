@@ -328,7 +328,11 @@ export class GlobeView {
         this.velPitch = 0;
         const hit = tappedHit || this.hitTest(pos.x, pos.y, isTouch);
         if (hit) {
-          this.callbacks.onSelect(hit.el, e.shiftKey);
+          e.preventDefault();
+          const shift = e.shiftKey;
+          setTimeout(() => {
+            this.callbacks.onSelect(hit.el, shift);
+          }, 0);
         }
       }
     };

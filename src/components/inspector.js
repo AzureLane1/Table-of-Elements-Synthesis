@@ -41,8 +41,9 @@ function renderBohrSVG(el) {
 export class ElementInspector {
   constructor(container, callbacks) {
     this.container = container;
-    this.callbacks = callbacks; // { onAddToSynthesis, onLoadCompound, onNavigate }
+    this.callbacks = callbacks; // { onAddToSynthesis, onLoadCompound, onNavigate, onOpenChange }
     this.currentElement = null;
+    this.openedAt = 0;
     this.buildShell();
   }
 
@@ -58,7 +59,11 @@ export class ElementInspector {
     this.drawer = this.container.querySelector('#inspector-drawer');
     this.content = this.container.querySelector('#inspector-content');
 
-    this.backdrop.addEventListener('click', () => this.close());
+    this.backdrop.addEventListener('click', () => {
+      // Ignore synthetic click events fired immediately after a canvas pointerup tap
+      if (performance.now() - this.openedAt < 320) return;
+      this.close();
+    });
   }
 
   open(el) {
@@ -202,6 +207,7 @@ export class ElementInspector {
     });
 
     const wasOpen = this.isOpen();
+    this.openedAt = performance.now();
     this.backdrop.hidden = false;
     this.drawer.classList.add('open');
     this.drawer.setAttribute('aria-hidden', 'false');

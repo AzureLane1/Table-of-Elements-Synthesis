@@ -5303,7 +5303,11 @@ class GlobeView {
         this.velPitch = 0;
         const hit = tappedHit || this.hitTest(pos.x, pos.y, isTouch);
         if (hit) {
-          this.callbacks.onSelect(hit.el, e.shiftKey);
+          e.preventDefault();
+          const shift = e.shiftKey;
+          setTimeout(() => {
+            this.callbacks.onSelect(hit.el, shift);
+          }, 0);
         }
       }
     };
@@ -6059,8 +6063,9 @@ function renderBohrSVG(el) {
 class ElementInspector {
   constructor(container, callbacks) {
     this.container = container;
-    this.callbacks = callbacks; // { onAddToSynthesis, onLoadCompound, onNavigate }
+    this.callbacks = callbacks; // { onAddToSynthesis, onLoadCompound, onNavigate, onOpenChange }
     this.currentElement = null;
+    this.openedAt = 0;
     this.buildShell();
   }
 
@@ -6076,7 +6081,11 @@ class ElementInspector {
     this.drawer = this.container.querySelector('#inspector-drawer');
     this.content = this.container.querySelector('#inspector-content');
 
-    this.backdrop.addEventListener('click', () => this.close());
+    this.backdrop.addEventListener('click', () => {
+      // Ignore synthetic click events fired immediately after a canvas pointerup tap
+      if (performance.now() - this.openedAt < 320) return;
+      this.close();
+    });
   }
 
   open(el) {
@@ -6220,6 +6229,7 @@ class ElementInspector {
     });
 
     const wasOpen = this.isOpen();
+    this.openedAt = performance.now();
     this.backdrop.hidden = false;
     this.drawer.classList.add('open');
     this.drawer.setAttribute('aria-hidden', 'false');
