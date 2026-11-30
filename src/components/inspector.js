@@ -176,12 +176,6 @@ export class ElementInspector {
       </div>
     `;
 
-    // Render high-res 2D wave function
-    const waveCanvas = this.content.querySelector('#insp-wave-canvas');
-    if (waveCanvas) {
-      renderWaveFunctionCanvas(waveCanvas, n, l, m, 188);
-    }
-
     // Wire events
     this.content.querySelector('#insp-close').addEventListener('click', () => this.close());
     this.content.querySelector('#insp-add-synth').addEventListener('click', () => {
@@ -207,10 +201,22 @@ export class ElementInspector {
       });
     });
 
+    const wasOpen = this.isOpen();
     this.backdrop.hidden = false;
     this.drawer.classList.add('open');
     this.drawer.setAttribute('aria-hidden', 'false');
+    if (!wasOpen && this.callbacks.onOpenChange) this.callbacks.onOpenChange(true);
     if (this.callbacks.onNavigate) this.callbacks.onNavigate(el);
+
+    // Defer high-res 2D wave function rasterization so the drawer slide starts smoothly on frame 1
+    const waveCanvas = this.content.querySelector('#insp-wave-canvas');
+    if (waveCanvas) {
+      requestAnimationFrame(() => {
+        if (this.currentElement && this.currentElement.number === el.number) {
+          renderWaveFunctionCanvas(waveCanvas, n, l, m, 188);
+        }
+      });
+    }
   }
 
   isOpen() {
@@ -218,9 +224,11 @@ export class ElementInspector {
   }
 
   close() {
+    if (!this.isOpen() && this.backdrop.hidden) return;
     this.drawer.classList.remove('open');
     this.drawer.setAttribute('aria-hidden', 'true');
     this.backdrop.hidden = true;
     this.currentElement = null;
+    if (this.callbacks.onOpenChange) this.callbacks.onOpenChange(false);
   }
 }

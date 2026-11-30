@@ -406,7 +406,7 @@ export class GlobeView {
   show() {
     this.visible = true;
     this.resize();
-    if (!this.rafId) this.loop();
+    if (!this.rafId && !this.paused) this.loop();
   }
 
   hide() {
@@ -414,6 +414,18 @@ export class GlobeView {
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
+    }
+  }
+
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    if (this.paused) {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    } else if (this.visible && !this.rafId) {
+      this.loop();
     }
   }
 

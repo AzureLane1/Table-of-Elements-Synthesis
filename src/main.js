@@ -130,8 +130,12 @@ function init() {
       openLab();
       showToast(`Loaded ${comp.name} (${comp.displayFormula})`);
     },
+    onOpenChange: () => {
+      syncGlobePause();
+    },
     onNavigate: (el) => {
-      if (state.view === 'globe') globeView.focusElement(el.number);
+      // Only animate globe rotation on desktop when inspector isn't covering the full screen
+      if (state.view === 'globe' && !isMobileViewport()) globeView.focusElement(el.number);
     }
   });
 
@@ -179,6 +183,16 @@ function init() {
   globeView = new GlobeView(document.getElementById('view-globe'), viewCallbacks);
   treeView = new TreeView(document.getElementById('view-tree'), viewCallbacks);
   waveView = new WaveView(document.getElementById('view-wave'), viewCallbacks);
+
+  function syncGlobePause() {
+    if (!globeView) return;
+    const overlayOpen =
+      inspector.isOpen() ||
+      state.filterOpen ||
+      state.installOpen ||
+      (isMobileViewport() && state.labOpen);
+    globeView.setPaused(overlayOpen);
+  }
 
   function refreshAllViews() {
     treeView.refresh();
@@ -294,6 +308,7 @@ function init() {
       waveView.ensureRendered();
     }
     syncMobileBottomNav();
+    syncGlobePause();
     refreshAllViews();
   }
 
@@ -307,6 +322,7 @@ function init() {
       toggleBtn.setAttribute('aria-expanded', String(open));
     }
     syncMobileBottomNav();
+    syncGlobePause();
     setTimeout(() => globeView.resize(), 70);
   }
 
@@ -328,6 +344,7 @@ function init() {
       btn.classList.toggle('active', open);
       btn.setAttribute('aria-expanded', String(open));
     }
+    syncGlobePause();
   }
 
   function setInstallOpen(open) {
@@ -339,6 +356,7 @@ function init() {
       requestAnimationFrame(() => modal.classList.toggle('open', open));
     }
     if (backdrop) backdrop.hidden = !open;
+    syncGlobePause();
   }
 
   function resetAllFilters() {

@@ -10,9 +10,10 @@
     radial-gradient(ellipse 64% 56% at 82% 82%, rgba(135, 184, 232, 0.32), transparent 62%),
     linear-gradient(155deg, #D2E4EE 0%, #E7F1F5 50%, #D5E4F1 100%);
   --bg-subtle: rgba(255, 255, 255, 0.52);
-  --surface: rgba(255, 255, 255, 0.80);
-  --surface-raised: rgba(255, 255, 255, 0.62);
-  --surface-glass: rgba(248, 253, 255, 0.74);
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-solid: #F7FBFD;
+  --surface-raised: rgba(255, 255, 255, 0.70);
+  --surface-glass: rgba(248, 253, 255, 0.86);
   --border: rgba(15, 48, 72, 0.13);
   --border-strong: rgba(15, 48, 72, 0.24);
   --text: #0F202E;
@@ -47,11 +48,12 @@
     radial-gradient(ellipse 56% 50% at 84% 78%, rgba(13, 114, 118, 0.22), transparent 60%),
     radial-gradient(ellipse 46% 38% at 52% 48%, rgba(24, 56, 102, 0.18), transparent 68%),
     linear-gradient(160deg, #020409 0%, #050B16 48%, #030710 100%);
-  --bg-subtle: rgba(255, 255, 255, 0.06);
-  --surface: rgba(11, 19, 34, 0.78);
-  --surface-raised: rgba(16, 28, 48, 0.62);
-  --surface-glass: rgba(8, 15, 28, 0.74);
-  --border: rgba(255, 255, 255, 0.11);
+  --bg-subtle: rgba(255, 255, 255, 0.07);
+  --surface: rgba(11, 19, 34, 0.90);
+  --surface-solid: #0B1424;
+  --surface-raised: #111E33;
+  --surface-glass: rgba(8, 15, 28, 0.88);
+  --border: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.22);
   --text: #F0F6FC;
   --text-muted: #98B0C8;
@@ -83,7 +85,6 @@ html, body {
   min-height: 100%;
   background: var(--bg);
   background-image: var(--bg-canvas);
-  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -478,9 +479,7 @@ button, input, select {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(10, 15, 22, 0.42);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(2, 6, 14, 0.62);
 }
 
 .sheet-handle {
@@ -501,12 +500,12 @@ button, input, select {
   width: min(620px, calc(100vw - 32px));
   max-height: calc(100dvh - var(--header-h) - 24px);
   overflow-y: auto;
-  background: var(--surface);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: var(--shadow-lg);
   opacity: 0;
-  transform: translateY(-8px) scale(0.98);
+  transform: translate3d(0, -8px, 0);
   transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -964,9 +963,7 @@ button, input, select {
   padding: 4px 3px 3px;
   border-radius: 9px;
   border: 1.5px solid color-mix(in srgb, var(--el-color) 70%, transparent);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), var(--el-soft));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), var(--el-soft));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), var(--shadow-xs);
   color: var(--text);
   display: flex;
@@ -2198,8 +2195,7 @@ button, input, select {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(10, 14, 20, 0.42);
-  backdrop-filter: blur(2px);
+  background: rgba(2, 6, 14, 0.64);
 }
 
 .inspector-drawer {
@@ -2209,17 +2205,23 @@ button, input, select {
   bottom: 0;
   width: min(520px, 100vw);
   z-index: 70;
-  background: var(--surface);
+  background: var(--surface-solid);
   border-left: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
-  transform: translateX(102%);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(102%, 0, 0);
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style paint;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.22s;
   display: flex;
   flex-direction: column;
 }
 
 .inspector-drawer.open {
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
 .inspector-body {
@@ -2845,12 +2847,12 @@ button, input, select {
     border-left: none;
     border-top: 1px solid var(--border);
     border-radius: 22px 22px 0 0;
-    transform: translateY(104%);
+    transform: translate3d(0, 104%, 0);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .inspector-drawer.open {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 
   /* Mobile Bottom Sheet for Install Modal */
@@ -2864,12 +2866,12 @@ button, input, select {
     border-radius: 22px 22px 0 0;
     border-bottom: none;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    transform: translateY(100%);
+    transform: translate3d(0, 100%, 0);
     opacity: 1;
   }
 
   .install-modal.open {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 
   .app-toast {
@@ -2892,20 +2894,15 @@ button, input, select {
 }
 
 /* ==========================================================================
-   COHESIVE OPTICAL GLASS SURFACES (SPACE DARK & CRYSTAL LIGHT)
+   FLICKER-FREE DRAWER SURFACES & DOWNLOAD LINKS
    ========================================================================== */
-.synthesis-sidebar,
-.inspector-drawer,
-.filter-sheet,
-.install-modal {
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+.install-modal,
+.synthesis-sidebar {
+  background: var(--surface-solid);
 }
 
 .wave-board.classic-table-mode .wave-cell {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .im-dl-link {
@@ -2921,6 +2918,7 @@ button, input, select {
   text-decoration: none;
   text-align: center;
 }
+
 
 
 
