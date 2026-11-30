@@ -19,19 +19,16 @@ const state = {
   labOpen: true,
   filterOpen: false,
   installOpen: false,
-  dark: false
+  dark: true
 };
 
 let deferredInstallPrompt = null;
 
-// Restore saved theme preference (or follow OS preference if unset)
+// Restore saved theme preference (defaults to Space Dark; user can switch to Light anytime)
 try {
   const savedTheme = localStorage.getItem('tos-theme');
-  if (savedTheme === 'dark') state.dark = true;
-  else if (savedTheme === 'light') state.dark = false;
-  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    state.dark = true;
-  }
+  if (savedTheme === 'light') state.dark = false;
+  else if (savedTheme === 'dark') state.dark = true;
 } catch { /* sandboxed iframe fallback */ }
 
 function isMobileViewport() {
@@ -43,11 +40,11 @@ function applyTheme() {
   const btn = document.getElementById('theme-toggle');
   if (btn) {
     btn.setAttribute('aria-pressed', String(state.dark));
-    btn.title = state.dark ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.title = state.dark ? 'Switch to light mode' : 'Switch to dark space mode';
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', state.dark ? '#06131E' : '#D2E6E8');
+    metaTheme.setAttribute('content', state.dark ? '#04070E' : '#D9E8F0');
   }
   // Sync native Android status bar when running inside the APK WebView
   try {

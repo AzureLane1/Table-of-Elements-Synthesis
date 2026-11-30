@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Table of Elements Synthesis — 3D Globe, Periodic Tree, Wave Functions &amp; Compound Lab</title>
   <meta name="description" content="Explore all 118 chemical elements across 3D Globe, Periodic Tree, and 2D Outermost Electron Wave Functions, plus a live Compound Synthesis Lab." />
-  <meta name="theme-color" content="#D2E6E8" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#06131E" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#04070E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Elements" />
 
 
@@ -19,27 +18,30 @@
    ========================================================================== */
 
 :root {
-  --bg: #DDEAE9;
-  --bg-canvas: linear-gradient(155deg, #D2E6E8 0%, #E4EFEA 45%, #DCE6F0 100%);
-  --bg-subtle: #E4EEED;
-  --surface: #FFFFFF;
-  --surface-raised: #F4F9F8;
-  --surface-glass: rgba(250, 253, 253, 0.84);
-  --border: #CBE0DF;
-  --border-strong: #AEC9C8;
-  --text: #13222B;
-  --text-muted: #46606E;
-  --text-faint: #6D8896;
+  --bg: #D9E8F0;
+  --bg-canvas:
+    radial-gradient(ellipse 68% 58% at 18% 18%, rgba(125, 208, 212, 0.34), transparent 62%),
+    radial-gradient(ellipse 64% 56% at 82% 82%, rgba(135, 184, 232, 0.32), transparent 62%),
+    linear-gradient(155deg, #D2E4EE 0%, #E7F1F5 50%, #D5E4F1 100%);
+  --bg-subtle: rgba(255, 255, 255, 0.52);
+  --surface: rgba(255, 255, 255, 0.80);
+  --surface-raised: rgba(255, 255, 255, 0.62);
+  --surface-glass: rgba(248, 253, 255, 0.74);
+  --border: rgba(15, 48, 72, 0.13);
+  --border-strong: rgba(15, 48, 72, 0.24);
+  --text: #0F202E;
+  --text-muted: #456074;
+  --text-faint: #6D889B;
 
   --accent: #0B7A75;
   --accent-hover: #08605C;
-  --accent-soft: #D7F2EF;
+  --accent-soft: rgba(11, 122, 117, 0.14);
   --accent-text: #FFFFFF;
 
-  --shadow-xs: 0 1px 2px rgba(14, 40, 50, 0.05);
-  --shadow-sm: 0 3px 10px rgba(14, 40, 50, 0.08);
-  --shadow-md: 0 12px 30px rgba(14, 40, 50, 0.11);
-  --shadow-lg: 0 24px 56px rgba(14, 40, 50, 0.18);
+  --shadow-xs: 0 1px 2px rgba(12, 38, 56, 0.05);
+  --shadow-sm: 0 3px 10px rgba(12, 38, 56, 0.08);
+  --shadow-md: 0 12px 30px rgba(12, 38, 56, 0.11);
+  --shadow-lg: 0 24px 56px rgba(12, 38, 56, 0.18);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -53,27 +55,31 @@
 }
 
 [data-theme="dark"] {
-  --bg: #081521;
-  --bg-canvas: linear-gradient(155deg, #06131E 0%, #0A1E2E 48%, #0E1B2B 100%);
-  --bg-subtle: #0F2233;
-  --surface: #112233;
-  --surface-raised: #162B40;
-  --surface-glass: rgba(13, 29, 44, 0.86);
-  --border: #203A52;
-  --border-strong: #31506E;
-  --text: #ECF4FA;
-  --text-muted: #93ADC4;
-  --text-faint: #66839E;
+  --bg: #04070E;
+  --bg-canvas:
+    radial-gradient(ellipse 62% 52% at 18% 20%, rgba(16, 78, 128, 0.28), transparent 62%),
+    radial-gradient(ellipse 56% 50% at 84% 78%, rgba(13, 114, 118, 0.22), transparent 60%),
+    radial-gradient(ellipse 46% 38% at 52% 48%, rgba(24, 56, 102, 0.18), transparent 68%),
+    linear-gradient(160deg, #020409 0%, #050B16 48%, #030710 100%);
+  --bg-subtle: rgba(255, 255, 255, 0.06);
+  --surface: rgba(11, 19, 34, 0.78);
+  --surface-raised: rgba(16, 28, 48, 0.62);
+  --surface-glass: rgba(8, 15, 28, 0.74);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text: #F0F6FC;
+  --text-muted: #98B0C8;
+  --text-faint: #678099;
 
-  --accent: #22C7B8;
-  --accent-hover: #3AD6C8;
-  --accent-soft: rgba(34, 199, 184, 0.16);
-  --accent-text: #051A18;
+  --accent: #22D3EE;
+  --accent-hover: #38E4F8;
+  --accent-soft: rgba(34, 211, 238, 0.16);
+  --accent-text: #041720;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.36);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
-  --shadow-lg: 0 24px 58px rgba(0, 0, 0, 0.68);
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.40);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.50);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
+  --shadow-lg: 0 26px 64px rgba(0, 0, 0, 0.78);
 }
 
 *, *::before, *::after {
@@ -807,17 +813,18 @@ button, input, select {
   user-select: none;
   touch-action: none;
   background:
-    radial-gradient(ellipse 68% 58% at 24% 22%, rgba(124, 206, 198, 0.34), transparent 64%),
-    radial-gradient(ellipse 64% 56% at 78% 76%, rgba(132, 178, 224, 0.30), transparent 64%),
-    radial-gradient(ellipse 52% 46% at 50% 45%, rgba(255, 255, 255, 0.50), transparent 72%),
-    linear-gradient(155deg, #CCE4E6 0%, #DFECE9 48%, #D1E1EE 100%);
+    radial-gradient(ellipse 68% 58% at 22% 20%, rgba(126, 210, 214, 0.36), transparent 64%),
+    radial-gradient(ellipse 64% 56% at 80% 78%, rgba(132, 180, 232, 0.34), transparent 64%),
+    radial-gradient(ellipse 52% 46% at 50% 44%, rgba(255, 255, 255, 0.56), transparent 72%),
+    linear-gradient(155deg, #CCE3EC 0%, #E4EFF3 48%, #CEE0EE 100%);
 }
 
 [data-theme="dark"] .globe-stage {
   background:
-    radial-gradient(ellipse 62% 54% at 22% 20%, rgba(20, 184, 166, 0.16), transparent 62%),
-    radial-gradient(ellipse 60% 54% at 80% 78%, rgba(56, 130, 196, 0.18), transparent 62%),
-    linear-gradient(155deg, #05111B 0%, #091C2C 50%, #0D1A2B 100%);
+    radial-gradient(ellipse 58% 48% at 20% 22%, rgba(16, 92, 148, 0.28), transparent 62%),
+    radial-gradient(ellipse 56% 50% at 82% 76%, rgba(13, 128, 134, 0.22), transparent 60%),
+    radial-gradient(ellipse 40% 34% at 50% 42%, rgba(22, 64, 118, 0.20), transparent 70%),
+    linear-gradient(160deg, #020408 0%, #050B16 50%, #02050C 100%);
 }
 
 .globe-canvas {
@@ -969,9 +976,12 @@ button, input, select {
   width: 56px;
   height: 60px;
   padding: 4px 3px 3px;
-  border-radius: 7px;
-  border: 1.5px solid var(--el-color);
-  background: var(--el-soft);
+  border-radius: 9px;
+  border: 1.5px solid color-mix(in srgb, var(--el-color) 70%, transparent);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), var(--el-soft));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), var(--shadow-xs);
   color: var(--text);
   display: flex;
   flex-direction: column;
@@ -982,7 +992,8 @@ button, input, select {
 }
 
 [data-theme="dark"] .tree-cell {
-  background: var(--el-dark-soft);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), var(--el-dark-soft));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .tree-cell:hover {
@@ -2893,6 +2904,24 @@ button, input, select {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   COHESIVE OPTICAL GLASS SURFACES (SPACE DARK & CRYSTAL LIGHT)
+   ========================================================================== */
+.synthesis-sidebar,
+.inspector-drawer,
+.filter-sheet,
+.install-modal {
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.wave-board.classic-table-mode .wave-cell {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
 
 
 </style>
@@ -5025,11 +5054,37 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Deterministic deep-space starfield for Space Dark Mode (subtle parallax & twinkle)
+function buildStarfield(count = 165) {
+  const stars = [];
+  let seed = 42197;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const tints = ['#FFFFFF', '#E6F2FF', '#CFE9FF', '#D4FAF5', '#FFF4DC'];
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      x: rand(),
+      y: rand(),
+      r: 0.45 + Math.pow(rand(), 2.2) * 1.45,
+      alpha: 0.22 + rand() * 0.65,
+      phase: rand() * Math.PI * 2,
+      speed: 0.008 + rand() * 0.018,
+      depth: 0.25 + rand() * 0.75,
+      color: tints[Math.floor(rand() * tints.length)]
+    });
+  }
+  return stars;
+}
+
 class GlobeView {
   constructor(container, callbacks) {
     this.container = container;
     this.callbacks = callbacks; // { onSelect, isFilteredIn, getSynthesisCount, isDark }
     this.nodes = buildGlobeNodes();
+    this.stars = buildStarfield(165);
+    this.frameTick = 0;
 
     // Start angled gracefully across classic front-face elements
     this.yaw = -0.35;
@@ -5354,6 +5409,7 @@ class GlobeView {
     if (!W || !H) return;
 
     const dark = this.callbacks.isDark();
+    this.frameTick += 1;
     ctx.clearRect(0, 0, W, H);
 
     const cx = W * 0.5;
@@ -5361,36 +5417,56 @@ class GlobeView {
     const maxFit = Math.min(W * 0.41, H * 0.365);
     const R = Math.max(115, maxFit * this.zoom);
 
-    // 1. Subtle atmospheric bloom behind the floating constellation (no hard circle edge)
-    const auraGrad = ctx.createRadialGradient(cx, cy - R * 0.08, R * 0.05, cx, cy, R * 1.45);
+    // 1. Deep-space twinkling parallax starfield (Dark Space Mode)
     if (dark) {
-      auraGrad.addColorStop(0, 'rgba(34, 199, 184, 0.14)');
-      auraGrad.addColorStop(0.5, 'rgba(58, 130, 181, 0.06)');
+      const px = this.yaw * 22;
+      const py = this.pitch * 18;
+      for (const s of this.stars) {
+        const sx = ((s.x * W + px * s.depth) % W + W) % W;
+        const sy = ((s.y * H + py * s.depth) % H + H) % H;
+        const twinkle = 0.65 + 0.35 * Math.sin(this.frameTick * s.speed + s.phase);
+        ctx.globalAlpha = s.alpha * twinkle;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 2. Subtle cosmic nebula bloom (Dark) / soft crystal aura (Light) — no hard circle
+    const auraGrad = ctx.createRadialGradient(cx, cy - R * 0.06, R * 0.04, cx, cy, R * 1.48);
+    if (dark) {
+      auraGrad.addColorStop(0, 'rgba(34, 211, 238, 0.13)');
+      auraGrad.addColorStop(0.42, 'rgba(30, 88, 158, 0.08)');
+      auraGrad.addColorStop(0.75, 'rgba(13, 148, 136, 0.04)');
       auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     } else {
-      auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
-      auraGrad.addColorStop(0.55, 'rgba(13, 122, 114, 0.06)');
-      auraGrad.addColorStop(1, 'rgba(13, 122, 114, 0)');
+      auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+      auraGrad.addColorStop(0.55, 'rgba(14, 130, 142, 0.07)');
+      auraGrad.addColorStop(1, 'rgba(14, 130, 142, 0)');
     }
     ctx.fillStyle = auraGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Soft floating ground shadow below the suspended globe
-    const shadowY = cy + R * 1.14;
-    ctx.save();
-    ctx.translate(cx, shadowY);
-    ctx.scale(1, 0.14);
-    const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.04, 0, 0, R * 0.82);
-    shadowGrad.addColorStop(0, dark ? 'rgba(0, 0, 0, 0.44)' : 'rgba(16, 48, 56, 0.14)');
-    shadowGrad.addColorStop(0.55, dark ? 'rgba(0, 0, 0, 0.14)' : 'rgba(16, 48, 56, 0.05)');
-    shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.beginPath();
-    ctx.arc(0, 0, R * 0.82, 0, Math.PI * 2);
-    ctx.fillStyle = shadowGrad;
-    ctx.fill();
-    ctx.restore();
+    // 3. Soft ambient floor shadow (light mode only — in deep space the cards float weightlessly)
+    if (!dark) {
+      const shadowY = cy + R * 1.14;
+      ctx.save();
+      ctx.translate(cx, shadowY);
+      ctx.scale(1, 0.14);
+      const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.04, 0, 0, R * 0.80);
+      shadowGrad.addColorStop(0, 'rgba(16, 48, 64, 0.12)');
+      shadowGrad.addColorStop(0.55, 'rgba(16, 48, 64, 0.04)');
+      shadowGrad.addColorStop(1, 'rgba(16, 48, 64, 0)');
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.80, 0, Math.PI * 2);
+      ctx.fillStyle = shadowGrad;
+      ctx.fill();
+      ctx.restore();
+    }
 
-    // 3. Project all 118 floating element tiles in full 3D depth (front + back hemisphere)
+    // 4. Project all 118 floating glass element tiles in full 3D depth
     const cosY = Math.cos(this.yaw);
     const sinY = Math.sin(this.yaw);
     const cosX = Math.cos(this.pitch);
@@ -5430,10 +5506,9 @@ class GlobeView {
       });
     }
 
-    // Painter's algorithm: draw farthest back tiles first, closest front tiles last
     this.projected.sort((p1, p2) => p1.z - p2.z);
 
-    // 4. Draw each floating tile (no sphere clip — cards float freely in 3D space!)
+    // 5. Render each floating optical-glass tile
     for (const p of this.projected) {
       const { node, z, sx, sy, a, b, c, d } = p;
       const el = node.el;
@@ -5444,60 +5519,113 @@ class GlobeView {
       ctx.save();
       ctx.transform(a, b, c, d, sx, sy);
 
-      // Back-facing tiles: render as sleek translucent color-tinted glass backs so
-      // you see the hollow 3D sphere structure without messy mirrored text!
+      // Far-side glass card backs (translucent frosted silhouette floating through space)
       if (z < 0.02) {
-        const backDepth = Math.max(0.11, Math.min(0.28, (z + 1.0) * 0.16 + 0.10));
-        ctx.globalAlpha = inFilter ? backDepth : backDepth * 0.25;
+        const backDepth = Math.max(0.10, Math.min(0.24, (z + 1.0) * 0.14 + 0.08));
+        ctx.globalAlpha = inFilter ? backDepth : backDepth * 0.22;
 
-        drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
-        ctx.fillStyle = dark ? el.color : el.softColor;
+        drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 15);
+        ctx.fillStyle = dark ? 'rgba(20, 36, 56, 0.55)' : 'rgba(255, 255, 255, 0.45)';
         ctx.fill();
 
-        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 1.5, cardW - 3, cardH - 3, 13);
-        ctx.strokeStyle = el.color;
-        ctx.lineWidth = 2.2;
+        // Soft tinted glass glow
+        ctx.fillStyle = el.color + '44';
+        ctx.fill();
+
+        drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 14);
+        ctx.strokeStyle = dark ? el.color + 'AA' : el.color + '88';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
         ctx.restore();
         continue;
       }
 
-      // Front-facing floating tiles: crisp, elevated, full typography
-      const frontAlpha = Math.max(0.36, Math.min(1, 0.34 + z * 0.92));
-      ctx.globalAlpha = inFilter ? frontAlpha : frontAlpha * 0.14;
+      // Front-facing floating glass tiles
+      const frontAlpha = Math.max(0.38, Math.min(1, 0.36 + z * 0.90));
+      ctx.globalAlpha = inFilter ? frontAlpha : frontAlpha * 0.13;
 
-      // Floating elevation drop shadow
+      // Soft ambient drop shadow / outer glass glow
       if (inFilter) {
-        drawRoundedRect(ctx, -cardW / 2 + 2, -cardH / 2 + 5, cardW, cardH, 15);
+        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 4.5, cardW, cardH, 16);
         ctx.fillStyle = dark
-          ? (isHovered ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.36)')
-          : (isHovered ? 'rgba(14, 42, 52, 0.22)' : 'rgba(14, 42, 52, 0.12)');
+          ? (isHovered ? 'rgba(0, 0, 0, 0.65)' : 'rgba(0, 0, 0, 0.42)')
+          : (isHovered ? 'rgba(12, 42, 62, 0.20)' : 'rgba(12, 42, 62, 0.10)');
         ctx.fill();
       }
 
-      // Crisp floating card body
-      drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
-      ctx.fillStyle = dark
-        ? (isHovered ? '#203244' : '#152332')
-        : (isHovered ? '#FFFFFF' : 'rgba(255, 255, 255, 0.96)');
+      // Smoked / Frosted translucent glass base
+      drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 15);
+      const glassBody = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+      if (dark) {
+        glassBody.addColorStop(0, isHovered ? 'rgba(36, 58, 86, 0.72)' : 'rgba(18, 32, 52, 0.52)');
+        glassBody.addColorStop(0.55, isHovered ? 'rgba(20, 36, 56, 0.64)' : 'rgba(10, 19, 34, 0.46)');
+        glassBody.addColorStop(1, isHovered ? 'rgba(16, 30, 48, 0.72)' : 'rgba(8, 15, 28, 0.56)');
+      } else {
+        glassBody.addColorStop(0, isHovered ? 'rgba(255, 255, 255, 0.88)' : 'rgba(255, 255, 255, 0.66)');
+        glassBody.addColorStop(0.55, isHovered ? 'rgba(248, 253, 255, 0.78)' : 'rgba(244, 251, 253, 0.50)');
+        glassBody.addColorStop(1, isHovered ? 'rgba(236, 248, 252, 0.86)' : 'rgba(232, 244, 249, 0.58)');
+      }
+      ctx.fillStyle = glassBody;
       ctx.fill();
 
-      // Soft category top wash + crisp color accent bar
+      // Inner glass refraction effects (family tint wash + diagonal specular glass reflection)
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = dark ? el.darkSoftColor : el.softColor;
-      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 27);
+
+      // Soft family color luminous corner tint inside the glass
+      const tintGrad = ctx.createRadialGradient(-cardW * 0.25, -cardH * 0.35, 4, 0, -cardH * 0.1, cardW * 0.95);
+      tintGrad.addColorStop(0, el.color + (dark ? '46' : '30'));
+      tintGrad.addColorStop(0.6, el.color + (dark ? '14' : '0D'));
+      tintGrad.addColorStop(1, el.color + '00');
+      ctx.fillStyle = tintGrad;
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+
+      // Diagonal specular glass sheen sweeping across the pane
+      const sheen = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW * 0.42, cardH * 0.32);
+      if (dark) {
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        sheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.06)');
+        sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0.0)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+      } else {
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        sheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.18)');
+        sheen.addColorStop(0.58, 'rgba(255, 255, 255, 0.0)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+      }
+      ctx.fillStyle = sheen;
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+
+      // Sleek luminous family accent line along top edge
       ctx.fillStyle = el.color;
-      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 5);
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 4);
+
+      // Crisp frosted glass top inner highlight bevel
+      ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(-cardW / 2, -cardH / 2 + 4, cardW, 1.4);
       ctx.restore();
 
-      // Refined border (dashed for synthetic superheavy elements >= 104)
-      drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 13);
-      ctx.strokeStyle = isHovered
-        ? (dark ? '#FFFFFF' : '#12202A')
-        : (synthCount > 0 ? (dark ? '#22C7B8' : '#0D7A72') : (dark ? el.color + 'AA' : el.color + '99'));
-      ctx.lineWidth = isHovered ? 3.5 : (synthCount > 0 ? 3.2 : 2.1);
+      // Glass outer rim border (luminous specular edge + family color tint)
+      drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 14);
+      const borderGrad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+      if (isHovered) {
+        borderGrad.addColorStop(0, dark ? '#FFFFFF' : '#0E2233');
+        borderGrad.addColorStop(1, el.color);
+      } else if (synthCount > 0) {
+        borderGrad.addColorStop(0, dark ? '#5EEAD4' : '#0B7A75');
+        borderGrad.addColorStop(1, dark ? '#22C7B8' : '#0B7A75');
+      } else if (dark) {
+        borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+        borderGrad.addColorStop(0.45, el.color + 'BB');
+        borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.14)');
+      } else {
+        borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        borderGrad.addColorStop(0.5, el.color + 'AA');
+        borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+      }
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = isHovered ? 3.2 : (synthCount > 0 ? 3.0 : 1.9);
       if (el.number >= 104 && !isHovered) {
         ctx.setLineDash([6, 4]);
       }
@@ -5505,28 +5633,28 @@ class GlobeView {
       ctx.setLineDash([]);
 
       // Atomic number (top-left)
-      ctx.fillStyle = dark ? '#E2ECF5' : '#1B2834';
+      ctx.fillStyle = dark ? '#E8F2FC' : '#132433';
       ctx.font = '700 14.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(String(el.number), -cardW / 2 + 9, -cardH / 2 + 8.5);
+      ctx.fillText(String(el.number), -cardW / 2 + 9, -cardH / 2 + 9);
 
       // Atomic mass (top-right)
-      ctx.fillStyle = dark ? '#93A7BC' : '#5A6A7A';
+      ctx.fillStyle = dark ? '#9EB6CE' : '#4E6375';
       ctx.font = '500 11.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'right';
       const massStr = el.mass >= 100 ? Number(el.mass).toFixed(1) : Number(el.mass).toFixed(2);
-      ctx.fillText(massStr, cardW / 2 - 9, -cardH / 2 + 10);
+      ctx.fillText(massStr, cardW / 2 - 9, -cardH / 2 + 10.5);
 
       // Element symbol (center bold)
-      ctx.fillStyle = dark ? '#F4F9FD' : '#111C26';
+      ctx.fillStyle = dark ? '#FFFFFF' : '#0E1C28';
       ctx.font = '800 37px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(el.symbol, 0, 5);
 
       // Element name (bottom)
-      ctx.fillStyle = dark ? '#B8C9DA' : '#3A4A59';
+      ctx.fillStyle = dark ? '#C7D8E8' : '#2C4152';
       ctx.font = '600 12px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textBaseline = 'bottom';
       const shortName = el.name.length > 11 ? el.name.slice(0, 10) + '…' : el.name;
@@ -5536,10 +5664,10 @@ class GlobeView {
       if (synthCount > 0) {
         const bx = cardW / 2 - 15;
         const by = cardH / 2 - 31;
-        ctx.fillStyle = dark ? '#22C7B8' : '#0D7A72';
+        ctx.fillStyle = dark ? '#22D3EE' : '#0B7A75';
         drawRoundedRect(ctx, bx - 14, by - 10, 28, 20, 10);
         ctx.fill();
-        ctx.fillStyle = dark ? '#061A18' : '#FFFFFF';
+        ctx.fillStyle = dark ? '#041720' : '#FFFFFF';
         ctx.font = '800 11.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -6666,19 +6794,16 @@ const state = {
   labOpen: true,
   filterOpen: false,
   installOpen: false,
-  dark: false
+  dark: true
 };
 
 let deferredInstallPrompt = null;
 
-// Restore saved theme preference (or follow OS preference if unset)
+// Restore saved theme preference (defaults to Space Dark; user can switch to Light anytime)
 try {
   const savedTheme = localStorage.getItem('tos-theme');
-  if (savedTheme === 'dark') state.dark = true;
-  else if (savedTheme === 'light') state.dark = false;
-  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    state.dark = true;
-  }
+  if (savedTheme === 'light') state.dark = false;
+  else if (savedTheme === 'dark') state.dark = true;
 } catch { /* sandboxed iframe fallback */ }
 
 function isMobileViewport() {
@@ -6690,11 +6815,11 @@ function applyTheme() {
   const btn = document.getElementById('theme-toggle');
   if (btn) {
     btn.setAttribute('aria-pressed', String(state.dark));
-    btn.title = state.dark ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.title = state.dark ? 'Switch to light mode' : 'Switch to dark space mode';
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', state.dark ? '#06131E' : '#D2E6E8');
+    metaTheme.setAttribute('content', state.dark ? '#04070E' : '#D9E8F0');
   }
   // Sync native Android status bar when running inside the APK WebView
   try {

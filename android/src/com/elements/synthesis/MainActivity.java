@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setBackgroundColor(Color.parseColor("#F7F5F0"));
+        webView.setBackgroundColor(Color.parseColor("#04070E"));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -58,14 +58,14 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
-        applySystemBars(false);
+        applySystemBars(true);
         webView.loadUrl("file:///android_asset/index.html");
     }
 
     private void applySystemBars(final boolean dark) {
         runOnUiThread(() -> {
             Window window = getWindow();
-            int bg = Color.parseColor(dark ? "#06131E" : "#D2E6E8");
+            int bg = Color.parseColor(dark ? "#04070E" : "#D9E8F0");
             window.setStatusBarColor(bg);
             window.setNavigationBarColor(bg);
             if (webView != null) {

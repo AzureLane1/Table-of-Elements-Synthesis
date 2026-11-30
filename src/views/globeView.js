@@ -94,11 +94,37 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Deterministic deep-space starfield for Space Dark Mode (subtle parallax & twinkle)
+function buildStarfield(count = 165) {
+  const stars = [];
+  let seed = 42197;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const tints = ['#FFFFFF', '#E6F2FF', '#CFE9FF', '#D4FAF5', '#FFF4DC'];
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      x: rand(),
+      y: rand(),
+      r: 0.45 + Math.pow(rand(), 2.2) * 1.45,
+      alpha: 0.22 + rand() * 0.65,
+      phase: rand() * Math.PI * 2,
+      speed: 0.008 + rand() * 0.018,
+      depth: 0.25 + rand() * 0.75,
+      color: tints[Math.floor(rand() * tints.length)]
+    });
+  }
+  return stars;
+}
+
 export class GlobeView {
   constructor(container, callbacks) {
     this.container = container;
     this.callbacks = callbacks; // { onSelect, isFilteredIn, getSynthesisCount, isDark }
     this.nodes = buildGlobeNodes();
+    this.stars = buildStarfield(165);
+    this.frameTick = 0;
 
     // Start angled gracefully across classic front-face elements
     this.yaw = -0.35;
@@ -423,6 +449,7 @@ export class GlobeView {
     if (!W || !H) return;
 
     const dark = this.callbacks.isDark();
+    this.frameTick += 1;
     ctx.clearRect(0, 0, W, H);
 
     const cx = W * 0.5;
@@ -430,36 +457,56 @@ export class GlobeView {
     const maxFit = Math.min(W * 0.41, H * 0.365);
     const R = Math.max(115, maxFit * this.zoom);
 
-    // 1. Subtle atmospheric bloom behind the floating constellation (no hard circle edge)
-    const auraGrad = ctx.createRadialGradient(cx, cy - R * 0.08, R * 0.05, cx, cy, R * 1.45);
+    // 1. Deep-space twinkling parallax starfield (Dark Space Mode)
     if (dark) {
-      auraGrad.addColorStop(0, 'rgba(34, 199, 184, 0.14)');
-      auraGrad.addColorStop(0.5, 'rgba(58, 130, 181, 0.06)');
+      const px = this.yaw * 22;
+      const py = this.pitch * 18;
+      for (const s of this.stars) {
+        const sx = ((s.x * W + px * s.depth) % W + W) % W;
+        const sy = ((s.y * H + py * s.depth) % H + H) % H;
+        const twinkle = 0.65 + 0.35 * Math.sin(this.frameTick * s.speed + s.phase);
+        ctx.globalAlpha = s.alpha * twinkle;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 2. Subtle cosmic nebula bloom (Dark) / soft crystal aura (Light) — no hard circle
+    const auraGrad = ctx.createRadialGradient(cx, cy - R * 0.06, R * 0.04, cx, cy, R * 1.48);
+    if (dark) {
+      auraGrad.addColorStop(0, 'rgba(34, 211, 238, 0.13)');
+      auraGrad.addColorStop(0.42, 'rgba(30, 88, 158, 0.08)');
+      auraGrad.addColorStop(0.75, 'rgba(13, 148, 136, 0.04)');
       auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     } else {
-      auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
-      auraGrad.addColorStop(0.55, 'rgba(13, 122, 114, 0.06)');
-      auraGrad.addColorStop(1, 'rgba(13, 122, 114, 0)');
+      auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+      auraGrad.addColorStop(0.55, 'rgba(14, 130, 142, 0.07)');
+      auraGrad.addColorStop(1, 'rgba(14, 130, 142, 0)');
     }
     ctx.fillStyle = auraGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Soft floating ground shadow below the suspended globe
-    const shadowY = cy + R * 1.14;
-    ctx.save();
-    ctx.translate(cx, shadowY);
-    ctx.scale(1, 0.14);
-    const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.04, 0, 0, R * 0.82);
-    shadowGrad.addColorStop(0, dark ? 'rgba(0, 0, 0, 0.44)' : 'rgba(16, 48, 56, 0.14)');
-    shadowGrad.addColorStop(0.55, dark ? 'rgba(0, 0, 0, 0.14)' : 'rgba(16, 48, 56, 0.05)');
-    shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.beginPath();
-    ctx.arc(0, 0, R * 0.82, 0, Math.PI * 2);
-    ctx.fillStyle = shadowGrad;
-    ctx.fill();
-    ctx.restore();
+    // 3. Soft ambient floor shadow (light mode only — in deep space the cards float weightlessly)
+    if (!dark) {
+      const shadowY = cy + R * 1.14;
+      ctx.save();
+      ctx.translate(cx, shadowY);
+      ctx.scale(1, 0.14);
+      const shadowGrad = ctx.createRadialGradient(0, 0, R * 0.04, 0, 0, R * 0.80);
+      shadowGrad.addColorStop(0, 'rgba(16, 48, 64, 0.12)');
+      shadowGrad.addColorStop(0.55, 'rgba(16, 48, 64, 0.04)');
+      shadowGrad.addColorStop(1, 'rgba(16, 48, 64, 0)');
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.80, 0, Math.PI * 2);
+      ctx.fillStyle = shadowGrad;
+      ctx.fill();
+      ctx.restore();
+    }
 
-    // 3. Project all 118 floating element tiles in full 3D depth (front + back hemisphere)
+    // 4. Project all 118 floating glass element tiles in full 3D depth
     const cosY = Math.cos(this.yaw);
     const sinY = Math.sin(this.yaw);
     const cosX = Math.cos(this.pitch);
@@ -499,10 +546,9 @@ export class GlobeView {
       });
     }
 
-    // Painter's algorithm: draw farthest back tiles first, closest front tiles last
     this.projected.sort((p1, p2) => p1.z - p2.z);
 
-    // 4. Draw each floating tile (no sphere clip — cards float freely in 3D space!)
+    // 5. Render each floating optical-glass tile
     for (const p of this.projected) {
       const { node, z, sx, sy, a, b, c, d } = p;
       const el = node.el;
@@ -513,60 +559,113 @@ export class GlobeView {
       ctx.save();
       ctx.transform(a, b, c, d, sx, sy);
 
-      // Back-facing tiles: render as sleek translucent color-tinted glass backs so
-      // you see the hollow 3D sphere structure without messy mirrored text!
+      // Far-side glass card backs (translucent frosted silhouette floating through space)
       if (z < 0.02) {
-        const backDepth = Math.max(0.11, Math.min(0.28, (z + 1.0) * 0.16 + 0.10));
-        ctx.globalAlpha = inFilter ? backDepth : backDepth * 0.25;
+        const backDepth = Math.max(0.10, Math.min(0.24, (z + 1.0) * 0.14 + 0.08));
+        ctx.globalAlpha = inFilter ? backDepth : backDepth * 0.22;
 
-        drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
-        ctx.fillStyle = dark ? el.color : el.softColor;
+        drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 15);
+        ctx.fillStyle = dark ? 'rgba(20, 36, 56, 0.55)' : 'rgba(255, 255, 255, 0.45)';
         ctx.fill();
 
-        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 1.5, cardW - 3, cardH - 3, 13);
-        ctx.strokeStyle = el.color;
-        ctx.lineWidth = 2.2;
+        // Soft tinted glass glow
+        ctx.fillStyle = el.color + '44';
+        ctx.fill();
+
+        drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 14);
+        ctx.strokeStyle = dark ? el.color + 'AA' : el.color + '88';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
         ctx.restore();
         continue;
       }
 
-      // Front-facing floating tiles: crisp, elevated, full typography
-      const frontAlpha = Math.max(0.36, Math.min(1, 0.34 + z * 0.92));
-      ctx.globalAlpha = inFilter ? frontAlpha : frontAlpha * 0.14;
+      // Front-facing floating glass tiles
+      const frontAlpha = Math.max(0.38, Math.min(1, 0.36 + z * 0.90));
+      ctx.globalAlpha = inFilter ? frontAlpha : frontAlpha * 0.13;
 
-      // Floating elevation drop shadow
+      // Soft ambient drop shadow / outer glass glow
       if (inFilter) {
-        drawRoundedRect(ctx, -cardW / 2 + 2, -cardH / 2 + 5, cardW, cardH, 15);
+        drawRoundedRect(ctx, -cardW / 2 + 1.5, -cardH / 2 + 4.5, cardW, cardH, 16);
         ctx.fillStyle = dark
-          ? (isHovered ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.36)')
-          : (isHovered ? 'rgba(14, 42, 52, 0.22)' : 'rgba(14, 42, 52, 0.12)');
+          ? (isHovered ? 'rgba(0, 0, 0, 0.65)' : 'rgba(0, 0, 0, 0.42)')
+          : (isHovered ? 'rgba(12, 42, 62, 0.20)' : 'rgba(12, 42, 62, 0.10)');
         ctx.fill();
       }
 
-      // Crisp floating card body
-      drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 14);
-      ctx.fillStyle = dark
-        ? (isHovered ? '#203244' : '#152332')
-        : (isHovered ? '#FFFFFF' : 'rgba(255, 255, 255, 0.96)');
+      // Smoked / Frosted translucent glass base
+      drawRoundedRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 15);
+      const glassBody = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+      if (dark) {
+        glassBody.addColorStop(0, isHovered ? 'rgba(36, 58, 86, 0.72)' : 'rgba(18, 32, 52, 0.52)');
+        glassBody.addColorStop(0.55, isHovered ? 'rgba(20, 36, 56, 0.64)' : 'rgba(10, 19, 34, 0.46)');
+        glassBody.addColorStop(1, isHovered ? 'rgba(16, 30, 48, 0.72)' : 'rgba(8, 15, 28, 0.56)');
+      } else {
+        glassBody.addColorStop(0, isHovered ? 'rgba(255, 255, 255, 0.88)' : 'rgba(255, 255, 255, 0.66)');
+        glassBody.addColorStop(0.55, isHovered ? 'rgba(248, 253, 255, 0.78)' : 'rgba(244, 251, 253, 0.50)');
+        glassBody.addColorStop(1, isHovered ? 'rgba(236, 248, 252, 0.86)' : 'rgba(232, 244, 249, 0.58)');
+      }
+      ctx.fillStyle = glassBody;
       ctx.fill();
 
-      // Soft category top wash + crisp color accent bar
+      // Inner glass refraction effects (family tint wash + diagonal specular glass reflection)
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = dark ? el.darkSoftColor : el.softColor;
-      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 27);
+
+      // Soft family color luminous corner tint inside the glass
+      const tintGrad = ctx.createRadialGradient(-cardW * 0.25, -cardH * 0.35, 4, 0, -cardH * 0.1, cardW * 0.95);
+      tintGrad.addColorStop(0, el.color + (dark ? '46' : '30'));
+      tintGrad.addColorStop(0.6, el.color + (dark ? '14' : '0D'));
+      tintGrad.addColorStop(1, el.color + '00');
+      ctx.fillStyle = tintGrad;
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+
+      // Diagonal specular glass sheen sweeping across the pane
+      const sheen = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW * 0.42, cardH * 0.32);
+      if (dark) {
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        sheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.06)');
+        sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0.0)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+      } else {
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        sheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.18)');
+        sheen.addColorStop(0.58, 'rgba(255, 255, 255, 0.0)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+      }
+      ctx.fillStyle = sheen;
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+
+      // Sleek luminous family accent line along top edge
       ctx.fillStyle = el.color;
-      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 5);
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, 4);
+
+      // Crisp frosted glass top inner highlight bevel
+      ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(-cardW / 2, -cardH / 2 + 4, cardW, 1.4);
       ctx.restore();
 
-      // Refined border (dashed for synthetic superheavy elements >= 104)
-      drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 13);
-      ctx.strokeStyle = isHovered
-        ? (dark ? '#FFFFFF' : '#12202A')
-        : (synthCount > 0 ? (dark ? '#22C7B8' : '#0D7A72') : (dark ? el.color + 'AA' : el.color + '99'));
-      ctx.lineWidth = isHovered ? 3.5 : (synthCount > 0 ? 3.2 : 2.1);
+      // Glass outer rim border (luminous specular edge + family color tint)
+      drawRoundedRect(ctx, -cardW / 2 + 1.2, -cardH / 2 + 1.2, cardW - 2.4, cardH - 2.4, 14);
+      const borderGrad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+      if (isHovered) {
+        borderGrad.addColorStop(0, dark ? '#FFFFFF' : '#0E2233');
+        borderGrad.addColorStop(1, el.color);
+      } else if (synthCount > 0) {
+        borderGrad.addColorStop(0, dark ? '#5EEAD4' : '#0B7A75');
+        borderGrad.addColorStop(1, dark ? '#22C7B8' : '#0B7A75');
+      } else if (dark) {
+        borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+        borderGrad.addColorStop(0.45, el.color + 'BB');
+        borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.14)');
+      } else {
+        borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        borderGrad.addColorStop(0.5, el.color + 'AA');
+        borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+      }
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = isHovered ? 3.2 : (synthCount > 0 ? 3.0 : 1.9);
       if (el.number >= 104 && !isHovered) {
         ctx.setLineDash([6, 4]);
       }
@@ -574,28 +673,28 @@ export class GlobeView {
       ctx.setLineDash([]);
 
       // Atomic number (top-left)
-      ctx.fillStyle = dark ? '#E2ECF5' : '#1B2834';
+      ctx.fillStyle = dark ? '#E8F2FC' : '#132433';
       ctx.font = '700 14.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(String(el.number), -cardW / 2 + 9, -cardH / 2 + 8.5);
+      ctx.fillText(String(el.number), -cardW / 2 + 9, -cardH / 2 + 9);
 
       // Atomic mass (top-right)
-      ctx.fillStyle = dark ? '#93A7BC' : '#5A6A7A';
+      ctx.fillStyle = dark ? '#9EB6CE' : '#4E6375';
       ctx.font = '500 11.5px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'right';
       const massStr = el.mass >= 100 ? Number(el.mass).toFixed(1) : Number(el.mass).toFixed(2);
-      ctx.fillText(massStr, cardW / 2 - 9, -cardH / 2 + 10);
+      ctx.fillText(massStr, cardW / 2 - 9, -cardH / 2 + 10.5);
 
       // Element symbol (center bold)
-      ctx.fillStyle = dark ? '#F4F9FD' : '#111C26';
+      ctx.fillStyle = dark ? '#FFFFFF' : '#0E1C28';
       ctx.font = '800 37px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(el.symbol, 0, 5);
 
       // Element name (bottom)
-      ctx.fillStyle = dark ? '#B8C9DA' : '#3A4A59';
+      ctx.fillStyle = dark ? '#C7D8E8' : '#2C4152';
       ctx.font = '600 12px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textBaseline = 'bottom';
       const shortName = el.name.length > 11 ? el.name.slice(0, 10) + '…' : el.name;
@@ -605,10 +704,10 @@ export class GlobeView {
       if (synthCount > 0) {
         const bx = cardW / 2 - 15;
         const by = cardH / 2 - 31;
-        ctx.fillStyle = dark ? '#22C7B8' : '#0D7A72';
+        ctx.fillStyle = dark ? '#22D3EE' : '#0B7A75';
         drawRoundedRect(ctx, bx - 14, by - 10, 28, 20, 10);
         ctx.fill();
-        ctx.fillStyle = dark ? '#061A18' : '#FFFFFF';
+        ctx.fillStyle = dark ? '#041720' : '#FFFFFF';
         ctx.font = '800 11.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
